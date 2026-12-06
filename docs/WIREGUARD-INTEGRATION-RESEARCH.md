@@ -54,9 +54,15 @@ The following pure Swift core helper has been added:
 
 Tests cover LocSim precedence over a VPN default route, reserved-peer leakage prevention, IPv4 default and split routes, IPv6 default and prefix routes, partial-byte prefix matching, invalid prefixes, and malformed packets.
 
-**Validation performed:** the new routing source and its nine tests were compiled and run successfully in a temporary minimal Linux Swift package using the same `LoopbackPacket` and `TunnelAddress` helper implementations. Result: 9 tests passed, 0 failures. This is an isolated compile/test of the new helper; it is not a successful run of the entire repository's `swift test --package-path Packages/LocSimCore` suite.
+**Validation performed:** the new routing source and its ten tests were compiled and run successfully in a temporary minimal Linux Swift package using the same `LoopbackPacket` and `TunnelAddress` helper implementations. Result: 10 tests passed, 0 failures. This is an isolated compile/test of the new helper; it is not a successful run of the entire repository's `swift test --package-path Packages/LocSimCore` suite.
 
 The new routing policy is now called by `PacketTunnelProvider` in local-only mode with an empty WireGuard AllowedIPs list. In that mode, the existing LocSim peer packet is reflected through the same core helper, while all other packets remain dropped. The packet route settings and heartbeat lifecycle are unchanged. No WireGuard engine is started, no ordinary internet packets are forwarded, and this does not add a VPN feature yet.
+
+## Isolated custom-TUN experiment
+
+A separate branch (`experiment/wireguard-socket-tun`) now contains a Go prototype that implements WireGuard Go's `tun.Device` over a connected Unix datagram socketpair. The Go engine would consume IP datagrams from the socket and write decrypted datagrams back to Swift, leaving Swift as the only owner of `NEPacketTunnelFlow`. The C ABI supports start/stop, UAPI configuration replacement, UDP socket rebinding after a network-path change, and retrieval of non-secret error text. The device validates that the socket is a connected AF_UNIX SOCK_DGRAM socket and shuts down its blocking reader with `shutdown` before closing the file.
+
+The experiment includes a Go test suite and GitHub Actions to run race-enabled Linux tests, vet, a host C-archive build, and a macOS iOS arm64 C-archive build. At the time of writing, these workflows have been triggered but their results are not yet confirmed. The experiment is not linked into LocSim and does not provide an active VPN.
 
 ## Work required before connecting this helper to the app
 
