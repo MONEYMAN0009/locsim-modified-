@@ -10,9 +10,10 @@ final class WireGuardProfileTests: XCTestCase {
         let text = """
         [Interface]
         PrivateKey = \(privateKey)
-        Address = 10.64.0.2/32
+        Address = 10.64.0.2/32, fd00::2/64
         DNS = 1.1.1.1, 2606:4700:4700::1111
         MTU = 1380
+        ListenPort = 0
 
         [Peer]
         PublicKey = \(publicKey)
@@ -23,7 +24,7 @@ final class WireGuardProfileTests: XCTestCase {
         """
 
         let profile = try WireGuardProfile.parse(text)
-        XCTAssertEqual(profile.addresses, ["10.64.0.2/32"])
+        XCTAssertEqual(profile.addresses, ["10.64.0.2/32", "fd00::2/64"])
         XCTAssertEqual(profile.dnsServers, ["1.1.1.1", "2606:4700:4700::1111"])
         XCTAssertEqual(profile.allowedIPs, ["0.0.0.0/0", "::/0"])
         XCTAssertEqual(profile.mtu, 1380)
@@ -32,6 +33,7 @@ final class WireGuardProfileTests: XCTestCase {
 
         let uapi = try profile.makeUAPI(resolvedEndpointAddresses: ["203.0.113.7"])
         XCTAssertTrue(uapi.contains("private_key=" + String(repeating: "00", count: 32)))
+        XCTAssertTrue(uapi.contains("listen_port=0"))
         XCTAssertTrue(uapi.contains("public_key=" + String(repeating: "01", count: 32)))
         XCTAssertTrue(uapi.contains("preshared_key=" + String(repeating: "02", count: 32)))
         XCTAssertTrue(uapi.contains("endpoint=203.0.113.7:51820"))
@@ -51,15 +53,55 @@ final class WireGuardProfileTests: XCTestCase {
         [Peer]
         PublicKey = \(publicKey)
         Endpoint = [2001:db8::10]:443
-        AllowedIPs = 10.20.0.0/16, fd00:abcd::/48
+        AllowedIPs = 10.20.0.0/16, fd00:abcd::/48, 9.9.9.9/32
         """
 
         let profile = try WireGuardProfile.parse(text)
         XCTAssertEqual(profile.addresses, ["10.0.0.2/24", "fd00::2/64"])
-        XCTAssertEqual(profile.allowedIPs, ["10.20.0.0/16", "fd00:abcd::/48"])
+        XCTAssertEqual(profile.allowedIPs, ["10.20.0.0/16", "fd00:abcd::/48", "9.9.9.9/32"])
         XCTAssertEqual(profile.mtu, 1280)
         let uapi = try profile.makeUAPI(resolvedEndpointAddresses: ["2001:db8::10"])
         XCTAssertTrue(uapi.contains("endpoint=[2001:db8::10]:443"))
+    }
+
+
+    func testRejectsDNSOutsideAllowedIPs() {
+        let text = """
+        [Interface]
+        PrivateKey = \(privateKey)
+        Address = 10.0.0.2/32
+        DNS = 1.1.1.1
+
+        [Peer]
+        PublicKey = \(publicKey)
+        Endpoint = 203.0.113.8:51820
+        AllowedIPs = 10.0.0.0/8
+        """
+        XCTAssertThrowsError(try WireGuardProfile.parse(text)) { error in
+            XCTAssertEqual(
+                error as? WireGuardProfile.ProfileError,
+                .invalidValue("DNS server must be covered by AllowedIPs")
+            )
+        }
+    }
+
+    func testRejectsIPv6AllowedIPsWithoutIPv6InterfaceAddress() {
+        let text = """
+        [Interface]
+        PrivateKey = \(privateKey)
+        Address = 10.0.0.2/32
+
+        [Peer]
+        PublicKey = \(publicKey)
+        Endpoint = 203.0.113.8:51820
+        AllowedIPs = ::/0
+        """
+        XCTAssertThrowsError(try WireGuardProfile.parse(text)) { error in
+            XCTAssertEqual(
+                error as? WireGuardProfile.ProfileError,
+                .invalidValue("IPv6 AllowedIPs requires an IPv6 interface Address")
+            )
+        }
     }
 
     func testRejectsUnsupportedCommandsRatherThanIgnoringThem() {
