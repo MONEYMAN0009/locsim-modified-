@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfafd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0d17" media="(prefers-color-scheme: dark)">
+<title>LocSim Playground — Packet Routing Simulator</title>
+<meta name="description" content="Explore LocSim and WireGuard packet routing with a free offline-ready interactive simulator.">
+<link rel="canonical" href="https://locsim.rockykln.com/playground/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="./playground.css">
+<script src="/theme.js"></script>
+<script type="module" src="./playground.mjs"></script>
+</head>
+<body class="playground-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap">
+  <a class="brand" href="/" aria-label="LocSim home"><img src="/brand-light.svg" alt="" width="34" height="32"><span>LocSim</span></a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a><a href="/setup/">Setup</a><a href="/support/">Support</a>
+    <a href="/playground/" aria-current="page">Playground</a>
+    <button class="theme-toggle" type="button" hidden data-labels="{&quot;title&quot;:&quot;Theme&quot;,&quot;auto&quot;:&quot;Auto&quot;,&quot;light&quot;:&quot;Light&quot;,&quot;dark&quot;:&quot;Dark&quot;}">
+      <svg class="i-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
+      <svg class="i-light" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="currentColor"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main id="main" class="wrap pg-main">
+  <section class="pg-hero">
+    <p class="eyebrow">Interactive learning tool · Free · Offline-ready</p>
+    <h1>See where each packet goes.</h1>
+    <p class="lead">Explore how LocSim keeps its special local device connection separate from WireGuard traffic. Change the example packet and AllowedIPs routes, then run the routing decision yourself.</p>
+    <div class="pg-actions">
+      <button class="button" id="install-app" type="button" hidden>Install Playground</button>
+      <a class="button secondary" href="#simulator">Open simulator</a>
+    </div>
+    <p class="pg-note">This is a simulator, not a VPN client. It sends no network packets, changes no GPS location and does not change your public IP.</p>
+  </section>
+
+  <section id="simulator" class="pg-section">
+    <div class="pg-section-head">
+      <div><p class="eyebrow">01 · Try it</p><h2>Packet routing simulator</h2><p>Start with a scenario or edit the packet and routes yourself.</p></div>
+      <button class="pg-button quiet" id="reset-simulator" type="button">Reset example</button>
+    </div>
+    <div class="pg-preset-list" aria-label="Example scenarios">
+      <button class="pg-preset" type="button" data-preset="local">LocSim local peer</button>
+      <button class="pg-preset" type="button" data-preset="full4">IPv4 full tunnel</button>
+      <button class="pg-preset" type="button" data-preset="split-in">Split tunnel · included</button>
+      <button class="pg-preset" type="button" data-preset="split-out">Split tunnel · excluded</button>
+      <button class="pg-preset" type="button" data-preset="full6">IPv6 full tunnel</button>
+      <button class="pg-preset" type="button" data-preset="bad-local">Invalid LocSim peer</button>
+    </div>
+
+    <div class="pg-sim-grid">
+      <form class="pg-panel pg-form" id="packet-form">
+        <div class="pg-panel-title"><span class="pg-step">A</span><div><h3>Packet details</h3><p>Use a sample source and destination address.</p></div></div>
+        <label for="source-address">Source IP</label>
+        <input id="source-address" name="source" type="text" spellcheck="false" autocomplete="off" value="10.7.0.0" required>
+        <label for="destination-address">Destination IP</label>
+        <input id="destination-address" name="destination" type="text" spellcheck="false" autocomplete="off" value="10.7.0.1" required>
+        <label for="protocol">Protocol</label>
+        <select id="protocol" name="protocol">
+          <option value="tcp">TCP</option><option value="udp">UDP</option>
+        </select>
+        <label for="allowed-ips">WireGuard AllowedIPs <span class="pg-muted">(one CIDR per line)</span></label>
+        <textarea id="allowed-ips" name="allowedIPs" rows="4" spellcheck="false" autocapitalize="off">0.0.0.0/0
+::/0</textarea>
+        <div class="pg-form-actions"><button class="button" type="submit">Run routing check</button><span class="pg-muted" id="route-count">2 routes</span></div>
+        <p class="pg-small">Examples only. The routes here are not installed on your computer or phone.</p>
+      </form>
+
+      <section class="pg-panel pg-result-panel" aria-labelledby="result-heading">
+        <div class="pg-panel-title"><span class="pg-step">B</span><div><h3 id="result-heading">Routing decision</h3><p>The same decision rules are used in the LocSim prototype.</p></div></div>
+        <div class="pg-flow" aria-label="Packet flow">
+          <div class="pg-node"><span class="pg-node-icon">IP</span><strong>Packet</strong><small id="flow-destination">10.7.0.1</small></div>
+          <span class="pg-flow-arrow" aria-hidden="true">→</span>
+          <div class="pg-node"><span class="pg-node-icon">LS</span><strong>LocSim peer?</strong><small>10.7.0.1</small></div>
+          <span class="pg-flow-arrow" aria-hidden="true">→</span>
+          <div class="pg-node pg-node-outcome" id="flow-outcome"><span class="pg-node-icon" id="flow-icon">?</span><strong id="flow-label">Run a check</strong><small id="flow-subtitle">Waiting for packet</small></div>
+        </div>
+        <div class="pg-outcome" id="routing-result" data-outcome="idle" aria-live="polite">
+          <span class="pg-outcome-mark" id="outcome-mark">?</span>
+          <div><p class="pg-outcome-label" id="outcome-label">Ready to test</p><p id="outcome-description">Choose an example or edit the packet, then run the routing check.</p></div>
+        </div>
+        <div class="pg-reason">
+          <strong>Why this decision?</strong>
+          <p id="decision-reason">LocSim checks its reserved local peer first. Other packets are compared against WireGuard AllowedIPs.</p>
+        </div>
+        <p class="pg-small">Packets outside AllowedIPs that unexpectedly arrive at this provider boundary are dropped here. The actual operating system's route table is outside this simulator.</p>
+      </section>
+    </div>
+  </section>
+
+  <section class="pg-section pg-explain">
+    <p class="eyebrow">02 · Understand it</p><h2>Three possible paths</h2>
+    <div class="pg-cards">
+      <article class="pg-card"><span class="pg-card-symbol local">L</span><h3>Handled by LocSim</h3><p>Valid TCP traffic to the reserved <code>10.7.0.1</code> peer is reflected locally so the app can communicate with Apple's developer services.</p></article>
+      <article class="pg-card"><span class="pg-card-symbol vpn">W</span><h3>Forwarded to WireGuard</h3><p>A destination matching a configured AllowedIPs prefix is handed to the WireGuard engine for encryption and transmission to its peer.</p></article>
+      <article class="pg-card"><span class="pg-card-symbol drop">×</span><h3>Dropped at the boundary</h3><p>Malformed or unexpected traffic to the reserved peer is blocked. Packets not selected by the configured routes are not forwarded to WireGuard by this provider.</p></article>
+    </div>
+  </section>
+
+  <section class="pg-section pg-gateway">
+    <div><p class="eyebrow">03 · Test without a Mac</p><h2>Use your Windows PC as a VPN gateway</h2><p>You may be able to test LocSim location simulation and a VPN at the same time without installing our modified iOS extension: run WireGuard on Windows, share its connection through a Windows hotspot, and connect your iPhone to that hotspot.</p><p class="pg-caution">This is an experimental $0 workaround. Windows adapter sharing varies by PC, and Proton does not document this exact free-plan WireGuard-hotspot setup. We still need to test it on your computer.</p><a class="button secondary" href="./windows-gateway/">Read the Windows gateway test guide</a></div>
+    <div class="pg-gateway-steps"><div><b>1</b><span>Connect the PC to the internet and WireGuard.</span></div><div><b>2</b><span>Share the WireGuard adapter to a Windows Wi-Fi hotspot.</span></div><div><b>3</b><span>Connect the iPhone and check its public IP.</span></div><div><b>4</b><span>Run LocSim and confirm both outcomes coexist.</span></div></div>
+  </section>
+
+  <section class="pg-section pg-install">
+    <p class="eyebrow">04 · Keep it handy</p><h2>Install the Playground on your computer</h2>
+    <div class="pg-install-grid">
+      <article><h3>Windows · Chrome or Edge</h3><p>Open this page, then use the install icon in the address bar or the browser menu's <strong>Install this site as an app</strong> option.</p></article>
+      <article><h3>macOS · Chrome or Edge</h3><p>Open this page and choose the browser's <strong>Install page as an app</strong> option. In Safari on supported macOS versions, use <strong>File → Add to Dock</strong>.</p></article>
+    </div>
+    <p class="pg-small">The installed Playground is the same web simulator in an app-style window. It does not install a native VPN driver or configure system networking.</p>
+  </section>
+
+  <section class="pg-section pg-status">
+    <p class="eyebrow">Project status</p><h2>What has actually been verified?</h2>
+    <div class="pg-status-grid">
+      <div><span class="pg-status-dot pass"></span><strong>Automated logic tests</strong><p>Swift routing tests and browser simulator tests.</p></div>
+      <div><span class="pg-status-dot pass"></span><strong>Unsigned iOS compilation</strong><p>The app and packet-tunnel extension compile in GitHub Actions.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>iPhone VPN runtime</strong><p>Needs entitlement, signing, installation and a real WireGuard server.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>LocSim + WireGuard on-device</strong><p>Not yet proven by a physical-device test.</p></div>
+    </div>
+    <p class="pg-small">The browser Playground tests routing decisions only. A successful simulation is not proof that the iOS Network Extension or a live VPN tunnel is working.</p>
+  </section>
+</main>
+
+<footer class="site-footer wrap">
+  <p class="footer-note">LocSim is an independent project and is not affiliated with Apple. The Playground is an educational simulator, not a VPN client.</p>
+  <nav aria-label="Footer"><a href="/">Home</a><a href="/setup/">Setup</a><a href="/privacy/">Privacy</a><a href="https://github.com/MONEYMAN0009/locsim-modified-">Source code</a></nav>
+</footer>
+</body>
+</html>
