@@ -108,6 +108,53 @@ func locsimWGStop(identifier C.int32_t) {
 	}
 }
 
+// locsimWGBumpSockets refreshes WireGuard's UDP sockets after an iOS network-path change.
+// The caller should invoke this from a serial/background queue, not the packetFlow read callback.
+//
+//export locsimWGBumpSockets
+func locsimWGBumpSockets(identifier C.int32_t) C.int32_t {
+	id := int32(identifier)
+	tunnelsMu.Lock()
+	tunnel, exists := tunnels[id]
+	tunnelsMu.Unlock()
+	if !exists {
+		setLastError("unknown WireGuard tunnel handle")
+		return -1
+	}
+	if err := tunnel.device.BindUpdate(); err != nil {
+		setLastError(err.Error())
+		return -2
+	}
+	tunnel.device.SendKeepalivesToPeersWithCurrentKeypair()
+	setLastError("")
+	return 0
+}
+
+// locsimWGSetConfiguration applies a replacement UAPI configuration to a running instance.
+// The settings string contains private-key material; never log or persist it.
+//
+//export locsimWGSetConfiguration
+func locsimWGSetConfiguration(identifier C.int32_t, settings *C.char) C.int32_t {
+	if settings == nil {
+		setLastError("missing WireGuard configuration")
+		return -1
+	}
+	id := int32(identifier)
+	tunnelsMu.Lock()
+	tunnel, exists := tunnels[id]
+	tunnelsMu.Unlock()
+	if !exists {
+		setLastError("unknown WireGuard tunnel handle")
+		return -2
+	}
+	if err := tunnel.device.IpcSet(C.GoString(settings)); err != nil {
+		setLastError(err.Error())
+		return -3
+	}
+	setLastError("")
+	return 0
+}
+
 // locsimWGCopyLastError returns a newly allocated C string owned by the caller.
 // The Swift wrapper must release it with locsimWGFreeString. The message never includes UAPI text.
 //
