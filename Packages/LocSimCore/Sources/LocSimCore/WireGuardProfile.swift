@@ -142,18 +142,18 @@ public struct WireGuardProfile {
             throw ProfileError.invalidValue("DNS")
         }
 
-        let mtu = try interfaceValues["mtu"].first.map { value -> Int in
+        let mtu = try interfaceValues["mtu"]?.first.map { value -> Int in
             guard let number = Int(value), (576...65_535).contains(number) else {
                 throw ProfileError.invalidValue("MTU")
             }
             return number
         } ?? 1280
 
-        let listenPort = try interfaceValues["listenport"].first.map { value -> UInt16 in
+        let listenPort = try interfaceValues["listenport"]?.first.map { value -> UInt16 in
             guard let number = UInt16(value), number > 0 else { throw ProfileError.invalidValue("ListenPort") }
             return number
         }
-        let fwmark = try interfaceValues["fwmark"].first.map { value -> UInt32 in
+        let fwmark = try interfaceValues["fwmark"]?.first.map { value -> UInt32 in
             let number: UInt64?
             if value.lowercased().hasPrefix("0x") {
                 number = UInt64(value.dropFirst(2), radix: 16)
