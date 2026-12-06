@@ -41,9 +41,7 @@ enum WireGuardProfileStore {
 
     static func save(_ importedConfiguration: [String: Any]) async throws {
         var safeConfiguration = importedConfiguration
-        guard let uapi = safeConfiguration.removeValue(forKey: Key.uapi) as? String,
-              !uapi.isEmpty,
-              let newReference = WireGuardProfileKeychain.store(uapi) else {
+        guard let uapi = safeConfiguration.removeValue(forKey: Key.uapi) as? String, !uapi.isEmpty else {
             throw WireGuardProfile.ProfileError.invalidValue("Secure profile storage")
         }
 
@@ -54,6 +52,9 @@ enum WireGuardProfileStore {
         let manager = own ?? NETunnelProviderManager()
         let tunnelProtocol = (manager.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
         let previousReference = tunnelProtocol.passwordReference
+        guard let newReference = WireGuardProfileKeychain.store(uapi) else {
+            throw WireGuardProfile.ProfileError.invalidValue("Secure profile storage")
+        }
 
         tunnelProtocol.providerBundleIdentifier = providerIdentifier
         tunnelProtocol.serverAddress = "This iPhone"
