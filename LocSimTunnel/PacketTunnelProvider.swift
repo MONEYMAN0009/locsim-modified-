@@ -5,6 +5,9 @@ import NetworkExtension
 /// talks to no server and ends itself shortly after LocSim stops sending its heartbeat.
 final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let queue = DispatchQueue(label: "locsim.tunnel.heartbeat")
+    // WireGuard is not started yet. An empty AllowedIPs list keeps this provider in its
+    // existing local-only mode while using the future combined-tunnel routing seam.
+    private let routingPolicy = TunnelPacketRoutingPolicy(wireGuardAllowedIPs: [])
     // Uptime instead of the wall clock, which jumps when the time or time zone changes.
     private var lastHeartbeat = ProcessInfo.processInfo.systemUptime
     private var watchdog: DispatchSourceTimer?
@@ -48,12 +51,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             guard let self else { return }
             var reflected: [Data] = []
             var families: [NSNumber] = []
-            for (packet, family) in zip(packets, protocols) where family.int32Value == AF_INET {
-                if let result = LoopbackPacket.reflected(packet) {
-                    reflected.append(result)
+
+            for (packet, family) in zip(packets, protocols) {
+                // The currently configured local-only tunnel routes IPv4 to LocSim's peer.
+                // The future WireGuard mode will add IPv6 routes and a real backend dispatcher.
+                guard family.int32Value == AF_INET else { continue }
+
+                switch routingPolicy.disposition(for: packet) {
+                case .loopback(let response):
+                    reflected.append(response)
                     families.append(family)
+                case .wireGuard:
+                    // Fail closed until a WireGuard engine is active in this same provider.
+                    break
+                case .drop:
+                    break
                 }
             }
+
             if !reflected.isEmpty {
                 self.packetFlow.writePackets(reflected, withProtocols: families)
             }
