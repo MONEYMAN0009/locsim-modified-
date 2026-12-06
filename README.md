@@ -1,13 +1,13 @@
-# LocSim
+# LocSim Modified — independent app project
 
-[![Build](https://github.com/Rockykln/locsim/actions/workflows/build.yml/badge.svg)](https://github.com/Rockykln/locsim/actions/workflows/build.yml)
+[![Build](https://github.com/MONEYMAN0009/locsim-modified-/actions/workflows/build.yml/badge.svg)](https://github.com/MONEYMAN0009/locsim-modified-/actions/workflows/build.yml)
 ![iOS](https://img.shields.io/badge/iOS-17.4%2B-lightgrey)
-[![TestFlight](https://img.shields.io/badge/TestFlight-public%20beta-0a84ff)](#testflight)
 ![Languages](https://img.shields.io/badge/languages-en%20%7C%20de%20%7C%20fr%20%7C%20es%20%7C%20it%20%7C%20pt--BR%20%7C%20nl-lightgrey)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Simulate the location of an iPhone on the iPhone itself, without a computer attached.
-A developer tool for testing location-based apps.
+This repository is our independent iPhone app project. It uses the open-source LocSim source code as a foundation, then adds our own routing policy, WireGuard bridge, profile onboarding and project tools.
+
+The upstream app's TestFlight build is **not** our product and is not a runtime dependency. Development and distribution of our app happen from this repository. We retain the upstream MIT license and required copyright notices.
 
 <p align="center">
   <picture>
@@ -19,22 +19,27 @@ A developer tool for testing location-based apps.
 </p>
 
 <p align="center">
-  <a href="#testflight">Beta on TestFlight</a> ·
-  <a href="https://locsim.rockykln.com/setup/">Setup guide</a> ·
-  <a href="https://locsim.rockykln.com/support/">Support</a> ·
-  <a href="https://locsim.rockykln.com">Website</a>
+  <a href="#project-status">Project status</a> ·
+  <a href="docs/WIREGUARD-USER-SETUP.md">WireGuard development guide</a> ·
+  <a href="site/public/playground/">Project Lab</a> ·
+  <a href="https://github.com/MONEYMAN0009/locsim-modified-">Our repository</a>
 </p>
 
-## Status
+## Project status
 
-**November 2026:** LocSim is in beta on TestFlight. What changed in each build is in the
-[changelog](CHANGELOG.md).
+**December 2026:** this is an independent fork and development project, not the original LocSim TestFlight app. The location-simulation implementation is the source foundation; our additions include the Swift IPv4/IPv6 routing policy, a Go WireGuard socket-TUN prototype, profile import/keychain handling, browser routing simulator and Windows gateway experiment.
 
-LocSim uses the same location simulation service as Xcode. It reaches the iPhone's own
-developer services through a small local tunnel, after a one-time pairing with a
-computer.
+The fork now uses its own app identifiers:
+- App: `com.moneyman0009.locsim`
+- Packet-tunnel extension: `com.moneyman0009.locsim.tunnel`
+- Widgets extension: `com.moneyman0009.locsim.widgets`
+- App Group: `group.com.moneyman0009.locsim`
 
-## Features
+These are project identifiers only. They still need to be registered and provisioned under our own Apple Developer team. The custom iOS build has not been installed or runtime-tested on a physical iPhone. The original developer's TestFlight app is not used as the app for this project.
+
+The inherited source code is from [Rockykln/locsim](https://github.com/Rockykln/locsim), distributed under MIT. The original license and third-party notices are retained.
+
+## Features in the open-source starting code
 
 **Setting a location**
 
@@ -109,45 +114,13 @@ computer.
   on cellular.
 - A Mac, Windows or Linux computer once, for Developer Mode and the pairing file
 
-## TestFlight
+## Installation and device setup
 
-- **Public Beta**: stable test builds. [Join on TestFlight](https://testflight.apple.com/join/vyrbctky).
-- **Early Access**: new features land here first. Request a personal invite on the
-  [website](https://locsim.rockykln.com/#beta); it prepares the email for you.
-- **Development builds**: change often and can break. Also on request through the website.
+There is no installable release of our fork yet. The development branch contains native app code, but a physical-iPhone install requires our own App ID and App Group registrations, the Apple Network Extension capability, valid signing/provisioning and a signed build.
 
-## Installation
+The project owner currently develops on Windows without a Mac or paid Apple Developer membership. GitHub Actions can compile an unsigned build on a hosted Mac runner, but that does not produce an installable iPhone app or grant the Network Extension entitlement. Do not install the upstream LocSim TestFlight app as a substitute; it does not contain this fork's added functionality.
 
-Join the [TestFlight beta](#testflight), or build and install LocSim with Xcode,
-see [Building](#building). Building for a
-device needs a paid Apple Developer membership, because free accounts cannot use
-Network Extensions.
-
-## Setup
-
-Follow the [setup guide](https://locsim.rockykln.com/setup/): enable Developer Mode,
-allow connections over Wi-Fi, create a pairing file and import it into LocSim. From a
-clone of this repository, create the file with `tools/make-pairing.sh` or, on Windows,
-`powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-pairing.ps1`. If LocSim is installed, the script copies the file into the
-app over USB and deletes it from the computer.
-
-## Usage
-
-1. Join any Wi-Fi network.
-2. Open LocSim, allow the VPN configuration when iOS asks (once) and allow Local
-   Network access, which is needed to find the pairing port. Location access is
-   optional and only used for *Keep Location in Background*, for noticing when iOS resets
-   the simulated location and for showing your real position.
-3. Long-press the map, search for a place or enter coordinates, then
-   *Set Location*.
-4. *Clear* restores the real location and closes the connection.
-
-Wi-Fi is only needed for step 3 the first time, when the connection is built.
-While it stays open, new locations can be set without Wi-Fi. After *Clear* or
-closing the app, the next connection needs Wi-Fi again.
-
-After a restart, nothing has to be set up again. A new pairing file is
-needed after an iOS update, a device reset or after clearing trusted computers.
+Once our signed build is ready, use the [project setup page](site/public/setup/index.html) and [WireGuard user guide](docs/WIREGUARD-USER-SETUP.md). The pairing scripts in this repository target our app bundle identifier, not the upstream app.
 
 ## How it works
 
@@ -185,10 +158,10 @@ LocSim ──TCP──▶ 10.7.0.1:<port> ──LocSimTunnel──▶ remotepair
 
 Errors show a code in the status line, for example LS-202. Tap it for details and
 *Copy Details* for a support request; the technical log is under *Settings > Log*.
-All codes and what to do are on the [support page](https://locsim.rockykln.com/support/).
+All codes and what to do are on the [support page](site/public/support/).
 
-Questions and ideas go to [Discussions](https://github.com/Rockykln/locsim/discussions),
-in any language. Bugs go to [Issues](https://github.com/Rockykln/locsim/issues).
+Questions and ideas go to [Discussions](https://github.com/MONEYMAN0009/locsim-modified-/discussions),
+in any language. Bugs go to [Issues](https://github.com/MONEYMAN0009/locsim-modified-/issues).
 
 ## Privacy
 
@@ -202,7 +175,7 @@ on are the favorites also kept in the user's iCloud, for their other devices; Lo
 runs no server. Notifications are made on the device. LocSim only talks to Apple Maps
 for map tiles, search and routes on roads, to GitHub when the Developer Disk Image has
 to be downloaded, and to Apple's signing server when it is installed. Details:
-[privacy policy](https://locsim.rockykln.com/privacy/).
+[privacy policy](site/public/privacy/).
 
 ## Building
 
@@ -225,19 +198,9 @@ pulling changes. The build commit is stamped into the app by a scheme pre-action
 and shown under *Settings > About*. Signing needs a paid Apple Developer Program
 membership: the packet tunnel extension requires the Network Extensions capability.
 
-The identifiers belong to the official build. To build with your own team, change them
-in these places, and keep them unchanged for the official one:
+Our fork now uses its own app identity in `project.yml`, the App Group entitlements, `LiveActivity/WidgetSnapshot.swift`, `Shared/WireGuardProfileKeychain.swift` and the pairing scripts. Keep these identifiers aligned with the App IDs and App Group registered under our own Apple Developer team.
 
-- the bundle ID prefix and the three bundle IDs in `project.yml`
-  (`com.rockykln.locsim`, `.tunnel`, `.widgets`),
-- the App Group `group.com.rockykln.locsim` in `LocSim/LocSim.entitlements`,
-  `LocSimWidgets/LocSimWidgets.entitlements` and `LiveActivity/WidgetSnapshot.swift`,
-- the bundle ID the setup scripts copy the pairing file to
-  (`afc --documents com.rockykln.locsim` in `tools/make-pairing.sh` and `.ps1`).
-
-GitHub Actions builds every push to `main` and `preview` that touches the app, and every
-pull request. The TestFlight workflow has no upload key and is not used; builds are
-uploaded from Xcode, see [docs/RELEASING.md](docs/RELEASING.md).
+GitHub Actions validates the source and compiles unsigned development builds. No TestFlight release is configured for this fork. A future signed distribution path is documented in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Tests
 
@@ -296,9 +259,9 @@ Packages/     LocSimCore: parser, tunnel packets, ports, error codes, route math
 translations/ App texts per language, made from the String Catalogs
 Config/       Shared xcconfig, local overrides are git-ignored
 docs/         Release process, roadmap, TestFlight notes, README images
-CHANGELOG.md  What changed in each TestFlight build
+CHANGELOG.md  Development changes and validation history
 design/       App icon, mockups, screenshots, social images
-site/         Website locsim.rockykln.com (Cloudflare Worker, static files in public/)
+site/         Project Lab, setup, support and privacy pages (static files in public/)
 tools/        Pairing file creation (macOS, Linux, Windows), screenshots,
               fetch-vendor.sh to mirror all pinned downloads into vendor/,
               pin-setup.sh to point the setup guide at a build's commit,
