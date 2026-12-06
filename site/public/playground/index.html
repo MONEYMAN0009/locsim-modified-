@@ -107,12 +107,17 @@
   </section>
 
   <section class="pg-section pg-gateway">
-    <div><p class="eyebrow">03 · Test without a Mac</p><h2>Use your Windows PC as a VPN gateway</h2><p>You may be able to test LocSim location simulation and a VPN at the same time without installing our modified iOS extension: run WireGuard on Windows, share its connection through a Windows hotspot, and connect your iPhone to that hotspot.</p><p class="pg-caution">This is an experimental $0 workaround. Windows adapter sharing varies by PC, and Proton does not document this exact free-plan WireGuard-hotspot setup. We still need to test it on your computer.</p><a class="button secondary" href="./windows-gateway/">Read the Windows gateway test guide</a></div>
+    <div><p class="eyebrow">03 · Try on the iPhone first</p><h2>Native IKEv2 may work alongside LocSim</h2><p>Apple documents that a built-in IKEv2 Personal VPN can remain active alongside LocSim's custom tunnel-provider VPN. LocSim routes its special local peer and excludes the default route, so ordinary internet traffic may continue through the Personal VPN.</p><p class="pg-caution">This is the most promising direct iPhone test that needs no new app signing. hide.me publishes an iOS IKEv2 setup guide and free server locations, but its guide does not explicitly confirm manual IKEv2 for every free account. Do not pay if the free account refuses it.</p><a class="button secondary" href="./ios-personal-vpn/">Read the iPhone Personal VPN test guide</a></div>
+    <div class="pg-gateway-steps"><div><b>1</b><span>Set up IKEv2 in iPhone Settings, not in the provider app.</span></div><div><b>2</b><span>Verify the IKEv2 public IP.</span></div><div><b>3</b><span>Start your existing LocSim TestFlight simulation.</span></div><div><b>4</b><span>Check that both connections and the VPN IP remain active.</span></div></div>
+  </section>
+
+  <section class="pg-section pg-gateway">
+    <div><p class="eyebrow">04 · Backup route</p><h2>Use your Windows PC as a VPN gateway</h2><p>Another possible $0 route is to run WireGuard on Windows, share its connection through a Windows hotspot, and connect your iPhone to that hotspot. This avoids asking iOS to run a second custom VPN extension.</p><p class="pg-caution">This is experimental. Windows adapter sharing varies by PC, and Proton does not document this exact free-plan WireGuard-hotspot setup. We still need to test it on your computer.</p><a class="button secondary" href="./windows-gateway/">Read the Windows gateway test guide</a></div>
     <div class="pg-gateway-steps"><div><b>1</b><span>Connect the PC to the internet and WireGuard.</span></div><div><b>2</b><span>Share the WireGuard adapter to a Windows Wi-Fi hotspot.</span></div><div><b>3</b><span>Connect the iPhone and check its public IP.</span></div><div><b>4</b><span>Run LocSim and confirm both outcomes coexist.</span></div></div>
   </section>
 
   <section class="pg-section pg-install">
-    <p class="eyebrow">04 · Keep it handy</p><h2>Install the Playground on your computer</h2>
+    <p class="eyebrow">05 · Keep it handy</p><h2>Install the Playground on your computer</h2>
     <div class="pg-install-grid">
       <article><h3>Windows · Chrome or Edge</h3><p>Open this page, then use the install icon in the address bar or the browser menu's <strong>Install this site as an app</strong> option.</p></article>
       <article><h3>macOS · Chrome or Edge</h3><p>Open this page and choose the browser's <strong>Install page as an app</strong> option. In Safari on supported macOS versions, use <strong>File → Add to Dock</strong>.</p></article>
