@@ -1,93 +1,88 @@
-# Existing iOS tunnel: source inventory and routing prototype
+# Existing LocSim tunnel and combined WireGuard implementation
 
-**Scope:** this document records the inspected source implementation and the new isolated routing-policy helper. The production app UI, session manager and DVT/pairing code have not been changed. The packet-tunnel provider has one small, isolated change: it now uses the tested core routing policy in local-only mode.
+**Scope:** source inventory and current experimental implementation on `experiment/wireguard-socket-tun`. The original LocSim location-simulation path is preserved; the branch adds an optional WireGuard engine to the same packet-tunnel provider.
 
 ## Components and responsibilities
 
 | Component | Current responsibility |
 | --- | --- |
-| `LocSim/Session/SimulationSession.swift` | Coordinates the location simulation session, reconnects, sends/resends, pairing checks, and user consent. Owns a `LoopbackTunnel` and a `DeviceLink`. |
-| `LocSim/Device/LoopbackTunnel.swift` | Loads/saves the app's `NETunnelProviderManager`, starts/stops the provider, watches status, handles user-approved takeover/configuration creation, and sends heartbeat messages. |
-| `LocSimTunnel/PacketTunnelProvider.swift` | Configures the packet tunnel, reads packets, reflects eligible packets, and shuts down after heartbeat loss. |
-| `Packages/LocSimCore/Sources/LocSimCore/TunnelAddress.swift` | Defines the fixed local tunnel addresses and heartbeat timings. |
-| `Packages/LocSimCore/Sources/LocSimCore/LoopbackPacket.swift` | Pure packet filter/reflection logic used by the provider. |
-| `Packages/LocSimCore/Sources/LocSimCore/TunnelPacketRouting.swift` | New pure routing policy prototype. It decides whether a packet should be reflected locally, handed to a WireGuard backend, or dropped. The provider currently uses it in local-only mode. |
-| `LocSim/Device/DeviceLink.swift` | Uses pairing data and idevice/RPPairing APIs to connect to Apple's developer services and operate DVT location simulation. |
+| `LocSim/Session/SimulationSession.swift` | Coordinates the location-simulation session, reconnects, pairing checks, user consent, and the LocSim tunnel/device link. |
+| `LocSim/Device/LoopbackTunnel.swift` | Manages the LocSim `NETunnelProviderManager`, starts/stops the provider, watches status and sends heartbeat messages. |
+| `LocSimTunnel/PacketTunnelProvider.swift` | Owns `NEPacketTunnelFlow` once; applies LocSim/WireGuard routing, sets network/DNS/MTU configuration, dispatches packets and manages heartbeat/network-path lifecycle. |
+| `LocSimTunnel/WireGuardPacketBridge.swift` | Owns the Swift side of the Unix datagram socketpair, sends selected packets to Go, receives decrypted packets and writes them back to the packet flow. |
+| `Shared/WireGuardProfileKeychain.swift` | Stores and opens the WireGuard UAPI configuration in an app-group Keychain item shared by app and extension. |
+| `LocSim/Device/WireGuardProfileStore.swift` | Imports a profile, resolves endpoint names, saves the Keychain reference and non-secret route settings in iOS VPN preferences. |
+| `LocSim/Views/WireGuardSettingsView.swift` | Offers profile import, confirmation, status, replacement and removal from the app's Settings screen. |
+| `Packages/LocSimCore/Sources/LocSimCore/TunnelPacketRouting.swift` | Pure routing policy for IPv4/IPv6 CIDR matching, reserved LocSim peer precedence, WireGuard selection and fail-closed drops. |
+| `Packages/LocSimCore/Sources/LocSimCore/WireGuardProfile.swift` | Validates the supported WireGuard profile format and builds the UAPI configuration without logging secrets. |
+| `WireGuardBridge/internal/packetflowtun/device.go` | Implements WireGuard Go's TUN interface on the Go side of a connected Unix datagram socketpair. |
+| `WireGuardBridge/cmd/bridge/main.go` | Exposes start/stop, network rebind, configuration update and sanitized error functions to Swift. |
 
-## Current network configuration
+## Existing LocSim network behavior
 
-The existing provider creates `NEPacketTunnelNetworkSettings` with:
+The original provider uses a narrow local route for the iPhone's developer-service peer:
 
-- Tunnel remote address: `10.7.0.0` (`TunnelAddress.device`).
-- IPv4 interface address: `10.7.0.0`.
-- Host mask: `255.255.255.255`.
-- Included route: only `10.7.0.1/32` (`TunnelAddress.peer`).
-- Excluded route: the IPv4 default route.
-- No DNS settings are configured in the inspected provider.
-- The provider read loop handles IPv4 packets only and filters for TCP packets.
+- Tunnel remote/interface address: `10.7.0.0`.
+- IPv4 interface host mask: `255.255.255.255`.
+- Reserved peer route: `10.7.0.1/32`.
+- When no WireGuard profile is installed, the IPv4 default route remains excluded, so ordinary internet traffic is not captured by LocSim.
+- The existing heartbeat lifecycle remains active; when the app stops beating, the provider cancels the tunnel.
+- The pairing/device-link flow continues to use the original DVT/Apple developer-services path.
 
-The source constants clarify that `10.7.0.0` is the device/interface address and `10.7.0.1` is the peer/route address.
+## Combined packet ownership
 
-## Current packet behavior
+There is still one packet-flow reader:
 
-1. `PacketTunnelProvider.readPackets()` reads from `packetFlow`.
-2. It considers only packets whose protocol family is `AF_INET`.
-3. `LoopbackPacket.reflected(_:) ` accepts IPv4 TCP packets with source `10.7.0.0` and destination `10.7.0.1`.
-4. Accepted packets have their IPv4 source and destination addresses swapped and are written back to the packet flow.
-5. All other packets are discarded by this provider's existing read loop.
+1. The provider reads an outbound packet once from `packetFlow`.
+2. `TunnelPacketRoutingPolicy` checks the destination address.
+3. Valid packets for `10.7.0.1` are reflected using the existing `LoopbackPacket.reflected` logic.
+4. Unexpected traffic to `10.7.0.1` is dropped even if a WireGuard profile contains a default route.
+5. Other packets are sent to WireGuard only when the destination matches one of the profile's AllowedIPs.
+6. Unmatched packets are dropped at this packet-flow boundary; the corresponding system routes remain outside the tunnel for split-tunnel profiles.
+7. WireGuard Go sends decrypted inbound IP packets back over the socketpair. Swift calls `packetFlow.writePackets` with the family inferred from the packet header.
 
-The existing `LoopbackPacket` helper contains unit tests for matching addresses, non-TCP packets, IPv6, truncated packets, and Data slices with non-zero starting indices.
+The Go engine never reads the Network Extension packet flow directly. The Swift provider is its single dispatcher and packet-flow owner.
 
-## Lifecycle and heartbeat
+## Network settings
 
-- The app starts its own `NETunnelProviderManager` configuration only after the relevant user notice/consent path.
-- On-demand is disabled; the app explicitly starts and stops the tunnel.
-- The app sends the provider message `alive`.
-- Heartbeat interval: 85 seconds; tolerance: 5 seconds; provider timeout: 120 seconds.
-- Each heartbeat reschedules the provider watchdog.
-- If heartbeats stop, the provider cancels the tunnel.
-- The app watches VPN status and handles unexpected drops/reconnects through `SimulationSession`.
+When WireGuard is configured, the provider combines:
 
-## Location-service path
+- The reserved LocSim IPv4 peer host route.
+- IPv4 routes derived from IPv4 AllowedIPs.
+- IPv6 routes derived from IPv6 AllowedIPs when the profile has an IPv6 interface address.
+- Endpoint host routes excluded from the tunnel, preventing UDP packets to the WireGuard server from looping back into WireGuard.
+- DNS servers from the profile, configured with a match-all domain so DNS traffic uses the tunnel.
+- Profile MTU.
 
-`DeviceLink` uses the imported pairing data and idevice/RPPairing interfaces to establish the remote pairing tunnel, query/mount the Developer Disk Image when needed, connect to the DVT remote server, and call the location simulation service. The session resends the location as needed. Closing the DVT channel resets the simulated location, as documented in source.
+The profile parser requires each DNS server to be covered by one of the AllowedIPs routes, and requires an IPv6 interface address if IPv6 AllowedIPs are present. Profiles without WireGuard configuration keep the previous LocSim-only network settings.
 
-## New pure routing policy
+## Profile import and secret handling
 
-The new `TunnelPacketRoutingPolicy` is designed as a testable decision component for a future one-provider architecture:
+The Settings page accepts a WireGuard `.conf` file. The parser supports standard Interface/Peer values for keys, addresses, DNS, MTU, ListenPort, FwMark, endpoints, AllowedIPs and PersistentKeepalive. Unsupported directives such as shell hooks are rejected.
 
-- CIDR prefixes support both 4-byte IPv4 and 16-byte IPv6 network addresses.
-- It reads the destination from the IPv4 or IPv6 header.
-- For the reserved LocSim peer `10.7.0.1`, it uses the original `LoopbackPacket.reflected` behavior and returns the reflected packet.
-- Any other packet to that reserved peer is dropped, even if WireGuard has `0.0.0.0/0` configured. This avoids sending unexpected LocSim-peer traffic to the VPN.
-- Other traffic is selected for WireGuard only when its destination belongs to one of the supplied AllowedIPs prefixes; otherwise it is dropped.
-- IPv4 parsing checks minimum header size, IPv4 header length, and total length. IPv6 validates its fixed header; IPv6 extension-header parsing remains the downstream backend's responsibility.
+The generated UAPI text contains private and preshared key material. It is stored as a generic-password item in the shared app-group Keychain. The iOS VPN preference stores only a persistent Keychain reference and non-secret address/route/DNS/MTU metadata. Never add real profiles or keys to the repository.
 
-The helper is now used by `PacketTunnelProvider` with an empty WireGuard AllowedIPs list. This preserves local-only behavior: valid LocSim packets are reflected and all other packets are dropped. No packet is currently sent to WireGuard.
+A valid server/provider profile is required. The repository does not include VPN servers or credentials.
 
-### Isolated test result
+## Verification recorded on this branch
 
-The new routing helper and its ten tests compiled and passed in a temporary minimal Linux Swift package, using the same `LoopbackPacket` and `TunnelAddress` source logic.
+- Full LocSim core suite: **120 tests passed, 0 failures** on the latest test workflow.
+- WireGuard Go bridge: formatting, race-enabled tests, vet, host C archive and unsigned iOS arm64 archive build pass.
+- Unsigned iOS app build: Xcode build plus bundle check pass on the prior integrated source commit.
+- Latest build including the DNS/IPv6 profile validation changes is being rechecked before this document is finalized.
 
-- Tests executed: 10
-- Passed: 10
-- Failed: 0
+These results validate source, tests, static linking and bundle structure. They do not prove signed installation, successful WireGuard handshake, packet forwarding, DNS behavior or continued GPS simulation on a physical iPhone.
 
-The full repository `swift test --package-path Packages/LocSimCore` suite has now also passed in GitHub Actions: 112 tests, 0 failures, including these 10 routing-policy tests. The unsigned iOS app build and bundle checks passed in GitHub Actions with Xcode 27.2; both expected extensions, privacy manifests and localized resources were present. No signed installation or physical-device runtime test has been completed.
+## Outstanding physical-device checks
 
-## WireGuard constraint
+- Sign the app and extension with Apple's approved Network Extension entitlement and provisioning.
+- Import a real WireGuard profile and approve the iOS VPN configuration.
+- Confirm the peer handshake and bidirectional traffic.
+- Verify LocSim pairing/DVT/location updates remain functional while WireGuard is active.
+- Exercise full-tunnel and split-tunnel profiles, IPv4/IPv6, DNS, MTU, background/resume, network changes, stop/restart, failure handling and sustained packet load.
 
-The stock official WireGuardKit adapter sets the packet-tunnel network settings and starts the WireGuard Go engine on the packet-tunnel utun descriptor. LocSim's provider currently reads packets from the packet-flow boundary itself. Running the stock adapter alongside LocSim's existing read loop would create competing ownership of packet I/O. The integration therefore needs a custom WireGuard TUN bridge or equivalent single-owner dispatcher; it cannot safely be done by simply adding a WireGuardAdapter instance to the existing provider.
+The project owner currently has a Windows PC, no Mac and no paid Apple Developer membership. A hosted unsigned CI build cannot grant the entitlement or replace a signed physical-device test.
 
-See [WIREGUARD-INTEGRATION-RESEARCH.md](WIREGUARD-INTEGRATION-RESEARCH.md) for upstream source references, Go bridge build requirements, and the proposed next prototype.
+## Android
 
-## Separate WireGuard bridge experiment
-
-A separate branch now contains a Go socket-TUN proof-of-concept that would let one Swift packet dispatcher exchange IP datagrams with WireGuard Go over a Unix datagram socketpair. The experiment is not connected to this provider. Verified CI on Go 1.23.12 passed formatting, race-enabled Go tests, `go vet`, and a host C archive build. macOS 15 / Xcode 16.4 successfully built an unsigned iOS arm64 C archive and generated header. This is compilation evidence only; it is not an app build, Network Extension signing, or device-runtime validation.
-
-## Validation still outstanding
-
-- Complete repository unit-test run.
-- Pull-request GitHub Actions results and unsigned iOS bundle build.
-- Swift-side socketpair/packet-flow dispatcher, Network Extension routing/DNS settings, full lifecycle handling, and signed physical-device testing.
-- Combined IPv4/IPv6, DNS, MTU, route, lifecycle, and real-device testing.
+Android is a later, separate native effort. Android mock-location permissions/APIs and `VpnService` are distinct from iOS DVT and Network Extension.

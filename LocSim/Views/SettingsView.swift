@@ -56,6 +56,7 @@ struct SettingsView: View {
                 mapSection
                 favoritesSection
                 connectionSection
+                wireGuardSection
                 ddiSection
                 Section {
                     NavigationLink {
@@ -314,6 +315,20 @@ struct SettingsView: View {
             } else {
                 Text("Connecting needs Wi-Fi, then cellular works too.")
             }
+        }
+    }
+
+    private var wireGuardSection: some View {
+        Section {
+            NavigationLink {
+                WireGuardSettingsView()
+            } label: {
+                item("WireGuard VPN", "shield.lefthalf.filled", .green)
+            }
+        } header: {
+            Text("VPN")
+        } footer: {
+            Text("Import a WireGuard profile to combine VPN routing with LocSim in the same iPhone tunnel.")
         }
     }
 

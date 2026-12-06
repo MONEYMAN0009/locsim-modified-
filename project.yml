@@ -28,6 +28,7 @@ targets:
     sources:
       - LocSim
       - LiveActivity
+      - Shared/WireGuardProfileKeychain.swift
       - path: THIRD_PARTY_LICENSES.md
         buildPhase: resources
       # Icon Composer file: Xcode builds the app icon for every supported iOS version from it
@@ -66,10 +67,22 @@ targets:
     platform: iOS
     sources:
       - LocSimTunnel
+      - Shared/WireGuardProfileKeychain.swift
+    preBuildScripts:
+      - name: Build WireGuard Go packet engine
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          command -v go >/dev/null || { echo "::error::Go 1.23.12 is required to build the WireGuard bridge"; exit 1; }
+          make -C "$SRCROOT/WireGuardBridge" build-ios \
+            OUT_DIR="$DERIVED_FILE_DIR/locsim-wg-bridge" \
+            BUILD_DIR="$DERIVED_FILE_DIR/locsim-wg-build"
     dependencies:
       - package: LocSimCore
     settings:
       base:
+        LIBRARY_SEARCH_PATHS: $(inherited) $(DERIVED_FILE_DIR)/locsim-wg-bridge
+        OTHER_LDFLAGS: $(inherited) -llocsim-wg-bridge-ios
         PRODUCT_BUNDLE_IDENTIFIER: com.rockykln.locsim.tunnel
         PRODUCT_NAME: LocSimTunnel
         INFOPLIST_KEY_CFBundleDisplayName: LocSim
@@ -80,6 +93,8 @@ targets:
         INFOPLIST_FILE: LocSimTunnel/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: LocSimTunnel/LocSimTunnel.entitlements
+        # The trusted pre-build script reads the in-repository Go bridge Makefile and source tree.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         DEAD_CODE_STRIPPING: YES
         ENABLE_BITCODE: NO
         CODE_SIGN_STYLE: Automatic
