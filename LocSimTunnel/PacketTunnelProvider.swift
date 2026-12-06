@@ -18,7 +18,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var watchdog: DispatchSourceTimer?
 
     private enum ConfigurationKey {
-        static let uapi = "locsim.wg.uapi"
         static let addresses = "locsim.wg.addresses"
         static let allowedIPs = "locsim.wg.allowedIPs"
         static let dns = "locsim.wg.dns"
@@ -28,10 +27,19 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         stopping = false
-        let providerConfiguration =
-            (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration ?? [:]
+        let tunnelProtocol = protocolConfiguration as? NETunnelProviderProtocol
+        let providerConfiguration = tunnelProtocol?.providerConfiguration ?? [:]
 
-        let uapi = providerConfiguration[ConfigurationKey.uapi] as? String
+        let uapi: String?
+        if let reference = tunnelProtocol?.passwordReference {
+            guard let storedConfiguration = WireGuardProfileKeychain.load(reference) else {
+                completionHandler(configurationError("The saved WireGuard profile could not be opened from Keychain. Re-import the profile."))
+                return
+            }
+            uapi = storedConfiguration
+        } else {
+            uapi = nil
+        }
         let addresses = providerConfiguration[ConfigurationKey.addresses] as? [String] ?? []
         let allowedIPStrings = providerConfiguration[ConfigurationKey.allowedIPs] as? [String] ?? []
         let dns = providerConfiguration[ConfigurationKey.dns] as? [String] ?? []
