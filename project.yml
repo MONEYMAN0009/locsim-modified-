@@ -91,6 +91,8 @@ targets:
         INFOPLIST_FILE: LocSimTunnel/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: LocSimTunnel/LocSimTunnel.entitlements
+        # The trusted pre-build script reads the in-repository Go bridge Makefile and source tree.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         DEAD_CODE_STRIPPING: YES
         ENABLE_BITCODE: NO
         CODE_SIGN_STYLE: Automatic
