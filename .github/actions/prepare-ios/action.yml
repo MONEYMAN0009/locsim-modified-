@@ -37,6 +37,12 @@ runs:
       has_ios || { echo "::error::the selected Xcode lists no iOS SDK (xcodebuild -showsdks)"; exit 1; }
       xcodebuild -version
 
+  - name: Set up Go for the WireGuard bridge
+    uses: actions/setup-go@v5
+    with:
+      go-version: "1.23.12"
+      cache: false
+
   # Signed in through the API: anonymous release downloads time out when GitHub is busy.
   - name: Fetch IDevice.xcframework
     env:
