@@ -73,7 +73,7 @@ The new routing helper and its ten tests compiled and passed in a temporary mini
 - Passed: 10
 - Failed: 0
 
-This verifies the new helper in isolation only. It is not the full repository `swift test --package-path Packages/LocSimCore` result, and no iOS build or device test has been completed.
+The full repository `swift test --package-path Packages/LocSimCore` suite has now also passed in GitHub Actions: 112 tests, 0 failures, including these 10 routing-policy tests. The unsigned iOS app build/bundle check is still pending; no signed installation or physical-device runtime test has been completed.
 
 ## WireGuard constraint
 
