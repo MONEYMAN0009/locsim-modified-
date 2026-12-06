@@ -1,6 +1,6 @@
 name: LocSim
 options:
-  bundleIdPrefix: com.rockykln
+  bundleIdPrefix: com.moneyman0009
   developmentLanguage: en
   deploymentTarget:
     iOS: "17.4"
@@ -44,7 +44,7 @@ targets:
       - package: LocSimCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rockykln.locsim
+        PRODUCT_BUNDLE_IDENTIFIER: com.moneyman0009.locsim
         PRODUCT_NAME: LocSim
         # Code shared with the widget extension that only runs in the app.
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) LOCSIM_APP
@@ -83,7 +83,7 @@ targets:
       base:
         LIBRARY_SEARCH_PATHS: $(inherited) $(DERIVED_FILE_DIR)/locsim-wg-bridge
         OTHER_LDFLAGS: $(inherited) -llocsim-wg-bridge-ios
-        PRODUCT_BUNDLE_IDENTIFIER: com.rockykln.locsim.tunnel
+        PRODUCT_BUNDLE_IDENTIFIER: com.moneyman0009.locsim.tunnel
         PRODUCT_NAME: LocSimTunnel
         INFOPLIST_KEY_CFBundleDisplayName: LocSim
         TARGETED_DEVICE_FAMILY: "1"
@@ -106,7 +106,7 @@ targets:
       - LiveActivity
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rockykln.locsim.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.moneyman0009.locsim.widgets
         PRODUCT_NAME: LocSimWidgets
         INFOPLIST_KEY_CFBundleDisplayName: LocSim
         TARGETED_DEVICE_FAMILY: "1"
