@@ -139,6 +139,9 @@ func (d *Device) Close() error {
 	var closeErr error
 	d.once.Do(func() {
 		close(d.events)
+		// Closing one descriptor does not wake a blocking read issued through another
+		// duplicated descriptor on every Unix platform. Shutdown does; Close then releases it.
+		_ = unix.Shutdown(int(d.file.Fd()), unix.SHUT_RDWR)
 		closeErr = d.file.Close()
 	})
 	return closeErr
