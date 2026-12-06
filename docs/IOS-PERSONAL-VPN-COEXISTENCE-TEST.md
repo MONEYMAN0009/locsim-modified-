@@ -6,7 +6,7 @@ LocSim's current working TestFlight version creates its local connection through
 
 Apple documents that `NETunnelProviderManager` creates custom-protocol VPN configurations, classified as regular enterprise VPN configurations. Apple also documents that a Personal VPN and one enterprise VPN can be active at the same time: the enterprise VPN takes precedence for overlapping routes, while traffic routed to the Personal VPN and not to the enterprise VPN continues through the Personal VPN.
 
-iOS's built-in IKEv2 configuration in Settings is a Personal VPN. This provides a possible way to test internet VPN traffic and the existing LocSim TestFlight local tunnel simultaneously **without** signing or installing our modified packet-tunnel extension.
+iOS's built-in IKEv2 configuration in Settings is a Personal VPN. This provides a possible way to test internet VPN traffic and the existing LocSim TestFlight local tunnel simultaneously **without** signing or installing our modified packet-tunnel extension. See Apple's [NETunnelProviderManager documentation](https://developer.apple.com/documentation/networkextension/netunnelprovidermanager) for the coexistence and route-priority rules.
 
 This is a different protocol from WireGuard. It can validate the user-visible combination (LocSim simulated GPS + VPN-routed internet) but does **not** validate the WireGuard Go engine or socket bridge we added to our modified app.
 
