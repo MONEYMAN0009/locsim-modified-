@@ -68,12 +68,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             )
 
             setTunnelNetworkSettings(settings) { [weak self] error in
-                guard let self else { return completionHandler(self.Self.configurationError("Tunnel provider stopped during startup.")) }
+                guard let self else { return completionHandler(Self.configurationError("Tunnel provider stopped during startup.")) }
                 guard error == nil else { return completionHandler(error) }
 
                 self.packetQueue.async {
                     guard !self.stopping else {
-                        completionHandler(self.Self.configurationError("Tunnel provider stopped during startup."))
+                        completionHandler(Self.configurationError("Tunnel provider stopped during startup."))
                         return
                     }
                     do {
