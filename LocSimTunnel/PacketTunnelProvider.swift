@@ -33,7 +33,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let uapi: String?
         if let reference = tunnelProtocol?.passwordReference {
             guard let storedConfiguration = WireGuardProfileKeychain.load(reference) else {
-                completionHandler(configurationError("The saved WireGuard profile could not be opened from Keychain. Re-import the profile."))
+                completionHandler(Self.configurationError("The saved WireGuard profile could not be opened from Keychain. Re-import the profile."))
                 return
             }
             uapi = storedConfiguration
@@ -49,7 +49,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         do {
             if let uapi {
                 guard !uapi.isEmpty, !allowedIPStrings.isEmpty else {
-                    throw configurationError("WireGuard profile is incomplete.")
+                    throw Self.configurationError("WireGuard profile is incomplete.")
                 }
                 let prefixes = try allowedIPStrings.map(parsePrefix)
                 routingPolicy = TunnelPacketRoutingPolicy(wireGuardAllowedIPs: prefixes)
@@ -68,12 +68,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             )
 
             setTunnelNetworkSettings(settings) { [weak self] error in
-                guard let self else { return completionHandler(self.configurationError("Tunnel provider stopped during startup.")) }
+                guard let self else { return completionHandler(self.Self.configurationError("Tunnel provider stopped during startup.")) }
                 guard error == nil else { return completionHandler(error) }
 
                 self.packetQueue.async {
                     guard !self.stopping else {
-                        completionHandler(self.configurationError("Tunnel provider stopped during startup."))
+                        completionHandler(self.Self.configurationError("Tunnel provider stopped during startup."))
                         return
                     }
                     do {
@@ -207,7 +207,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ipv4.includedRoutes = [locSimRoute] + v4Routes.map {
             NEIPv4Route(destinationAddress: addressString(canonicalNetworkAddress($0)), subnetMask: subnetMask($0.prefixLength, addressBytes: 4))
         }
-        let v4EndpointExclusions = try endpointIPs.compactMap(parseIPAddress).filter { $0.count == 4 }
+        let v4EndpointExclusions = endpointIPs.compactMap(parseIPAddress).filter { $0.count == 4 }
         ipv4.excludedRoutes = v4EndpointExclusions.map {
             NEIPv4Route(destinationAddress: addressString($0), subnetMask: "255.255.255.255")
         }
@@ -218,17 +218,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         settings.ipv4Settings = ipv4
 
         if hasWireGuard && !v6Routes.isEmpty && v6Addresses.isEmpty {
-            throw configurationError("The profile routes IPv6 traffic but has no IPv6 interface address.")
+            throw Self.configurationError("The profile routes IPv6 traffic but has no IPv6 interface address.")
         }
         if hasWireGuard && (!v6Addresses.isEmpty || !v6Routes.isEmpty) {
             let ipv6 = NEIPv6Settings(
-                addresses: v6Addresses.map { $0.host },
+                addresses: v6Addresses.map { addressString($0.bytes) },
                 networkPrefixLengths: v6Addresses.map { NSNumber(value: $0.prefixLength) }
             )
             ipv6.includedRoutes = v6Routes.map {
                 NEIPv6Route(destinationAddress: addressString(canonicalNetworkAddress($0)), networkPrefixLength: NSNumber(value: $0.prefixLength))
             }
-            let v6EndpointExclusions = try endpointIPs.compactMap(parseIPAddress).filter { $0.count == 16 }
+            let v6EndpointExclusions = endpointIPs.compactMap(parseIPAddress).filter { $0.count == 16 }
             ipv6.excludedRoutes = v6EndpointExclusions.map {
                 NEIPv6Route(destinationAddress: addressString($0), networkPrefixLength: 128)
             }
@@ -243,7 +243,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         if hasWireGuard {
             guard (576...65_535).contains(mtu) else {
-                throw configurationError("WireGuard MTU must be between 576 and 65535.")
+                throw Self.configurationError("WireGuard MTU must be between 576 and 65535.")
             }
             settings.mtu = NSNumber(value: mtu)
         }
@@ -258,11 +258,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func parseAddressPrefix(_ value: String) throws -> ParsedPrefix {
         let parts = value.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, let prefixLength = Int(parts[1]), let bytes = parseIPAddress(String(parts[0])) else {
-            throw configurationError("Invalid WireGuard IP prefix: \\(value)")
+            throw Self.configurationError("Invalid WireGuard IP prefix: \\(value)")
         }
         let maximum = bytes.count * 8
         guard (0...maximum).contains(prefixLength) else {
-            throw configurationError("Invalid WireGuard IP prefix length: \\(value)")
+            throw Self.configurationError("Invalid WireGuard IP prefix length: \\(value)")
         }
         return ParsedPrefix(bytes: bytes, prefixLength: prefixLength)
     }
@@ -311,7 +311,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         return addressString(mask)
     }
 
-    private func configurationError(_ description: String) -> NSError {
+    private static func configurationError(_ description: String) -> NSError {
         NSError(domain: "LocSimWireGuard", code: 1, userInfo: [NSLocalizedDescriptionKey: description])
     }
 
