@@ -190,7 +190,7 @@ public struct WireGuardProfile {
             ))
         }
 
-        let allowedIPValues = peers.flatMap(\\.allowedIPs)
+        let allowedIPValues = peers.flatMap(\.allowedIPs)
         let allowedPrefixes = try allowedIPValues.map(parsePrefix)
         for server in dns {
             guard let serverAddress = addressBytes(server),
@@ -211,7 +211,7 @@ public struct WireGuardProfile {
             addresses: addresses,
             dnsServers: dns,
             allowedIPs: allowedIPValues,
-            endpoints: peers.map(\\.endpoint),
+            endpoints: peers.map(\.endpoint),
             mtu: mtu,
             privateKeyHex: privateKeyHex,
             listenPort: listenPort,
