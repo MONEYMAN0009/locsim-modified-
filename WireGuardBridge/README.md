@@ -35,14 +35,14 @@ The generated header is produced by go build -buildmode=c-archive.
 
 | Function | Purpose |
 | --- | --- |
-| locsimWGStart(settings, socketFD, mtu) | Start WireGuard using a WireGuard UAPI settings string and one endpoint of a connected Unix datagram socketpair. Returns a positive handle or a negative error code. |
+| locsimWGStart(settings, settingsLength, socketFD, mtu) | Start WireGuard using a bounded WireGuard UAPI byte string and one endpoint of a connected Unix datagram socketpair. Returns a positive handle or a negative error code. |
 | locsimWGStop(handle) | Stop and release that WireGuard instance. |
 | locsimWGBumpSockets(handle) | Rebind the WireGuard UDP sockets after an iOS network-path change and send keepalives using existing keys. |
-| locsimWGSetConfiguration(handle, settings) | Apply a replacement UAPI configuration to a running instance. |
+| locsimWGSetConfiguration(handle, settings, settingsLength) | Apply a bounded UAPI update to a running instance. The update is not transactional if the parser rejects a partially applied update. |
 | locsimWGCopyLastError() | Return a newly allocated C string containing the last non-secret error. |
 | locsimWGFreeString(value) | Free a string returned by locsimWGCopyLastError. |
 
-The settings argument is WireGuard's UAPI text, **not** a raw .conf file. It contains private-key material in memory. Never log it, write it to disk, put it into GitHub, include it in diagnostics, or paste it into Copilot/chat. The bridge intentionally discards WireGuard's internal logs.
+The settings argument is WireGuard's UAPI text, **not** a raw .conf file. Its explicit length is limited to 64 KiB and embedded NUL bytes are rejected. It contains private-key material in memory. Never log it, write it to disk, put it into GitHub, include it in diagnostics, or paste it into Copilot/chat. The bridge intentionally discards WireGuard's internal logs and sanitizes errors from UAPI parsing so configuration values are not echoed back.
 
 The Swift caller must create and manage the socketpair, route packets, set Network Extension settings, handle DNS and MTU consistently, and call stop during provider shutdown. Those Swift integration steps are not implemented yet.
 
