@@ -6,6 +6,8 @@ const APP_SHELL = [
   "./playground.mjs",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
   "./windows-gateway/",
   "./windows-gateway/index.html",
   "/style.css",
