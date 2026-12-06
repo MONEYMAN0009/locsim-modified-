@@ -1,0 +1,77 @@
+name: WireGuard bridge
+
+on:
+  push:
+    branches: [experiment/wireguard-socket-tun]
+    paths:
+      - 'WireGuardBridge/**'
+      - '.github/workflows/wireguard-bridge.yml'
+  pull_request:
+    paths:
+      - 'WireGuardBridge/**'
+      - '.github/workflows/wireguard-bridge.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wireguard-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: WireGuardBridge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: WireGuardBridge/go.mod
+          cache: false
+      - name: Check formatting
+        run: |
+          files="$(gofmt -l .)"
+          if [ -n "$files" ]; then
+            echo "$files"
+            exit 1
+          fi
+      - name: Test packet socket TUN
+        run: go test -race ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Build C archive for the host
+        run: make build-host
+
+  ios-archive:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: WireGuardBridge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: WireGuardBridge/go.mod
+          cache: false
+      - name: Show toolchain
+        run: |
+          go version
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build unsigned iOS arm64 C archive
+        run: make build-ios
+      - name: Upload iOS archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: locsim-wireguard-bridge-ios-arm64
+          path: |
+            WireGuardBridge/out/liblocsim-wg-bridge-ios.a
+            WireGuardBridge/out/liblocsim-wg-bridge-ios.h
+          if-no-files-found: error
