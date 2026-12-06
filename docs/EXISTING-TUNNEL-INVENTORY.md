@@ -1,6 +1,6 @@
 # Existing iOS tunnel: source inventory and routing prototype
 
-**Scope:** this document records the inspected source implementation and the new isolated routing-policy helper. The production iOS app and packet-tunnel provider have not been changed.
+**Scope:** this document records the inspected source implementation and the new isolated routing-policy helper. The production app UI, session manager and DVT/pairing code have not been changed. The packet-tunnel provider has one small, isolated change: it now uses the tested core routing policy in local-only mode.
 
 ## Components and responsibilities
 
@@ -63,7 +63,7 @@ The new `TunnelPacketRoutingPolicy` is designed as a testable decision component
 - Other traffic is selected for WireGuard only when its destination belongs to one of the supplied AllowedIPs prefixes; otherwise it is dropped.
 - IPv4 parsing checks minimum header size, IPv4 header length, and total length. IPv6 validates its fixed header; IPv6 extension-header parsing remains the downstream backend's responsibility.
 
-The helper is not wired into `PacketTunnelProvider`. No packet is currently sent to WireGuard.
+The helper is now used by `PacketTunnelProvider` with an empty WireGuard AllowedIPs list. This preserves local-only behavior: valid LocSim packets are reflected and all other packets are dropped. No packet is currently sent to WireGuard.
 
 ### Isolated test result
 
