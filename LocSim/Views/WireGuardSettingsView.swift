@@ -159,7 +159,7 @@ struct WireGuardSettingsView: View {
             }
         case .failure(let error):
             message = error.localizedDescription
-            showError = true
+            activeAlert = .error
         }
     }
 
@@ -189,7 +189,7 @@ struct WireGuardSettingsView: View {
                 profileInstalled = false
             } catch {
                 message = error.localizedDescription
-                showError = true
+                activeAlert = .error
             }
         }
     }
