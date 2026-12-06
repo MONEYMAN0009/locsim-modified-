@@ -20,7 +20,7 @@ import (
 const (
 	// DefaultMTU matches the conservative iOS MTU used by WireGuardKit when no MTU is configured.
 	DefaultMTU = 1280
-	// MaximumMTU is bounded by WireGuard's maximum IP packet size.
+	// MaximumMTU is bounded by the largest IP packet size represented by this bridge.
 	MaximumMTU = 65535
 )
 
@@ -35,12 +35,31 @@ type Device struct {
 var _ tun.Device = (*Device)(nil)
 
 // New duplicates fd. The caller retains ownership of the original descriptor.
+// fd must be one endpoint of a connected AF_UNIX SOCK_DGRAM socketpair.
 func New(fd, mtu int) (*Device, error) {
 	if fd < 0 {
 		return nil, fmt.Errorf("invalid socket descriptor %d", fd)
 	}
 	if mtu <= 0 || mtu > MaximumMTU {
 		return nil, fmt.Errorf("invalid MTU %d", mtu)
+	}
+
+	socketType, err := unix.GetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_TYPE)
+	if err != nil {
+		return nil, fmt.Errorf("inspect packet socket: %w", err)
+	}
+	if socketType != unix.SOCK_DGRAM {
+		return nil, fmt.Errorf("packet socket must be SOCK_DGRAM, got type %d", socketType)
+	}
+	localAddress, err := unix.Getsockname(fd)
+	if err != nil {
+		return nil, fmt.Errorf("inspect local socket address: %w", err)
+	}
+	if _, ok := localAddress.(*unix.SockaddrUnix); !ok {
+		return nil, errors.New("packet socket must use AF_UNIX")
+	}
+	if _, err := unix.Getpeername(fd); err != nil {
+		return nil, fmt.Errorf("packet socket must be connected: %w", err)
 	}
 
 	duplicated, err := unix.Dup(fd)
