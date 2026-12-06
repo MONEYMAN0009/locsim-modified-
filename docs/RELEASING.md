@@ -17,16 +17,15 @@ To upload from Xcode, run `xcodegen generate` after raising the numbers, then
 ## One-time setup
 
 1. **App record.** In [App Store Connect](https://appstoreconnect.apple.com), create
-   a new iOS app named **LocSim: Location Simulator** with the bundle ID
-   `com.rockykln.locsim`. The home screen keeps the short name *LocSim*. Privacy
-   policy, support and beta pages: https://locsim.rockykln.com (source in `site/`). Register the bundle IDs
+   a new iOS app under our own App Store Connect account. The current working display name is *LocSim* (final product naming can be decided separately) and the app bundle ID is
+   `com.moneyman0009.locsim`. The privacy, support and project pages are maintained in `site/`; configure our own public domain before distribution. Register the bundle IDs
    under *Certificates, Identifiers & Profiles* first if they are not listed:
 
    | Bundle ID | Capabilities |
    | --- | --- |
-   | `com.rockykln.locsim` | *Network Extensions*, *App Groups* (`group.com.rockykln.locsim`), *iCloud* (key-value storage only, no container) |
-   | `com.rockykln.locsim.tunnel` | *Network Extensions* |
-   | `com.rockykln.locsim.widgets` | *App Groups* (`group.com.rockykln.locsim`) |
+   | `com.moneyman0009.locsim` | *Network Extensions*, *App Groups* (`group.com.moneyman0009.locsim`), *iCloud* (key-value storage only, no container) |
+   | `com.moneyman0009.locsim.tunnel` | *Network Extensions* |
+   | `com.moneyman0009.locsim.widgets` | *App Groups* (`group.com.moneyman0009.locsim`) |
 
    The widgets extension holds the Live Activity, the widgets and the Control Center
    controls. The app writes what the widgets show into the App Group, so both need it.
