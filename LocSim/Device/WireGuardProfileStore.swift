@@ -3,8 +3,9 @@ import Foundation
 import LocSimCore
 import NetworkExtension
 
-/// Stores only the active, parsed profile in iOS's VPN provider configuration. The .conf file
-/// itself is never copied into Documents, UserDefaults, logs, or the Git repository.
+/// Imports a WireGuard profile, stores its secret UAPI in the shared Keychain, and saves only
+/// non-secret routing metadata in iOS's VPN provider configuration. The .conf file is never
+/// copied into Documents, UserDefaults, logs, or the Git repository.
 enum WireGuardProfileStore {
     private static var providerIdentifier: String {
         (Bundle.main.bundleIdentifier ?? "com.rockykln.locsim") + ".tunnel"
@@ -27,8 +28,7 @@ enum WireGuardProfileStore {
         let resolvedEndpoints = try profile.endpoints.map { try resolve(host: $0.host) }
         let uapi = try profile.makeUAPI(resolvedEndpointAddresses: resolvedEndpoints)
 
-        // This dictionary is handed directly to NETunnelProviderManager. Never persist it in
-        // UserDefaults or include it in diagnostics; the UAPI string contains private-key bytes.
+        // The UAPI value is temporary import data. save() removes it and stores it in Keychain.
         return [
             Key.uapi: uapi,
             Key.addresses: profile.addresses,
@@ -39,22 +39,42 @@ enum WireGuardProfileStore {
         ]
     }
 
-    static func save(_ providerConfiguration: [String: Any]) async throws {
+    static func save(_ importedConfiguration: [String: Any]) async throws {
+        var safeConfiguration = importedConfiguration
+        guard let uapi = safeConfiguration.removeValue(forKey: Key.uapi) as? String,
+              !uapi.isEmpty,
+              let newReference = WireGuardProfileKeychain.store(uapi) else {
+            throw WireGuardProfile.ProfileError.invalidValue("Secure profile storage")
+        }
+
         let managers = try await NETunnelProviderManager.loadAllFromPreferences()
         let own = managers.first { manager in
             (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerIdentifier
         }
         let manager = own ?? NETunnelProviderManager()
         let tunnelProtocol = (manager.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
+        let previousReference = tunnelProtocol.passwordReference
+
         tunnelProtocol.providerBundleIdentifier = providerIdentifier
         tunnelProtocol.serverAddress = "This iPhone"
-        tunnelProtocol.providerConfiguration = providerConfiguration
+        tunnelProtocol.passwordReference = newReference
+        // Only non-secret route metadata is stored in providerConfiguration.
+        tunnelProtocol.providerConfiguration = safeConfiguration
         manager.protocolConfiguration = tunnelProtocol
         manager.localizedDescription = "LocSim"
         manager.isOnDemandEnabled = false
         manager.isEnabled = true
 
-        try await manager.saveToPreferences()
+        do {
+            try await manager.saveToPreferences()
+        } catch {
+            WireGuardProfileKeychain.remove(newReference)
+            throw error
+        }
+
+        if let previousReference, previousReference != newReference {
+            WireGuardProfileKeychain.remove(previousReference)
+        }
         try await manager.loadFromPreferences()
     }
 
@@ -64,9 +84,15 @@ enum WireGuardProfileStore {
             (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerIdentifier
         }) else { return }
         guard let tunnelProtocol = manager.protocolConfiguration as? NETunnelProviderProtocol else { return }
+
+        let previousReference = tunnelProtocol.passwordReference
+        tunnelProtocol.passwordReference = nil
         tunnelProtocol.providerConfiguration = nil
         manager.protocolConfiguration = tunnelProtocol
         try await manager.saveToPreferences()
+        if let previousReference {
+            WireGuardProfileKeychain.remove(previousReference)
+        }
         try await manager.loadFromPreferences()
     }
 
@@ -74,9 +100,11 @@ enum WireGuardProfileStore {
         let managers = try? await NETunnelProviderManager.loadAllFromPreferences()
         guard let manager = managers?.first(where: { manager in
             (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerIdentifier
-        }) else { return false }
-        let configuration = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
-        return configuration?[Key.uapi] is String
+        }),
+        let reference = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.passwordReference else {
+            return false
+        }
+        return WireGuardProfileKeychain.load(reference) != nil
     }
 
     private static func resolve(host: String) throws -> String {
