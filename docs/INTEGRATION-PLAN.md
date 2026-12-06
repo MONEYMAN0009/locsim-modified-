@@ -1,6 +1,6 @@
 # LocSim + WireGuard integration plan
 
-**Current status:** the repository now contains a source-level routing policy prototype and documentation of the existing tunnel and WireGuardKit integration constraints. The production packet-tunnel provider is still unchanged. No WireGuard engine has been integrated.
+**Current status:** the repository now contains a source-level routing policy prototype, 10 focused tests, and a packet-provider change that uses the policy in local-only mode. The app's current local tunnel behavior is preserved; no WireGuard engine has been integrated.
 
 ## Goal
 
@@ -66,7 +66,7 @@ Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
 - Add or refine tests based on full CI feedback.
 - Do not refactor the DVT/pairing path or change provider runtime behavior yet.
 
-**Status:** testable core decision component added; not wired into the extension.
+**Status:** testable core decision component added and wired into the provider with WireGuard forwarding disabled until a real engine is present.
 
 ### Phase 2 — WireGuard engine feasibility
 
