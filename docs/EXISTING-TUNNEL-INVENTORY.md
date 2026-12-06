@@ -83,11 +83,11 @@ See [WIREGUARD-INTEGRATION-RESEARCH.md](WIREGUARD-INTEGRATION-RESEARCH.md) for u
 
 ## Separate WireGuard bridge experiment
 
-A separate branch now contains a Go socket-TUN proof-of-concept that would let one Swift packet dispatcher exchange IP datagrams with WireGuard Go over a Unix datagram socketpair. The experiment is not connected to this provider. Its Go and iOS archive CI checks have been triggered but are not yet confirmed.
+A separate branch now contains a Go socket-TUN proof-of-concept that would let one Swift packet dispatcher exchange IP datagrams with WireGuard Go over a Unix datagram socketpair. The experiment is not connected to this provider. Verified CI on Go 1.23.12 passed formatting, race-enabled Go tests, `go vet`, and a host C archive build. macOS 15 / Xcode 16.4 successfully built an unsigned iOS arm64 C archive and generated header. This is compilation evidence only; it is not an app build, Network Extension signing, or device-runtime validation.
 
 ## Validation still outstanding
 
 - Complete repository unit-test run.
 - Pull-request GitHub Actions results and unsigned iOS bundle build.
-- Custom WireGuard TUN bridge CI results and independent testing.
+- Swift-side socketpair/packet-flow dispatcher, Network Extension routing/DNS settings, full lifecycle handling, and signed physical-device testing.
 - Combined IPv4/IPv6, DNS, MTU, route, lifecycle, and real-device testing.
