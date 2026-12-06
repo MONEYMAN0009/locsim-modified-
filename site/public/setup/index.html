@@ -1,109 +1,91 @@
 <!doctype html>
-<html data-copy="Copy" data-copied="Copied" lang="en">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Setup – LocSim</title>
-<meta name="description" content="Set up LocSim once: Developer Mode, Wi-Fi connections and the pairing file, with a Mac, Windows or Linux computer.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fbfafd" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#fbfafd" media="(prefers-color-scheme: dark)">
-<link rel="canonical" href="https://locsim.rockykln.com/setup/">
+<title>Build and pair our app — LocSim Project</title>
+<meta name="description" content="Development setup for our independent iPhone app project, based on open-source LocSim code and extended with our own WireGuard work.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="alternate" hreflang="en" href="https://locsim.rockykln.com/setup/">
-<link rel="alternate" hreflang="de" href="https://locsim.rockykln.com/de/setup/">
-<link rel="alternate" hreflang="fr" href="https://locsim.rockykln.com/fr/setup/">
-<link rel="alternate" hreflang="es" href="https://locsim.rockykln.com/es/setup/">
-<link rel="alternate" hreflang="it" href="https://locsim.rockykln.com/it/setup/">
-<link rel="alternate" hreflang="pt-BR" href="https://locsim.rockykln.com/pt/setup/">
-<link rel="alternate" hreflang="nl" href="https://locsim.rockykln.com/nl/setup/">
-<link rel="alternate" hreflang="x-default" href="https://locsim.rockykln.com/setup/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="LocSim">
-<meta property="og:title" content="Setup – LocSim">
-<meta property="og:description" content="Set up LocSim once: Developer Mode, Wi-Fi connections and the pairing file, with a Mac, Windows or Linux computer.">
-<meta property="og:url" content="https://locsim.rockykln.com/setup/">
-<meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="de_DE">
-<meta property="og:locale:alternate" content="fr_FR">
-<meta property="og:locale:alternate" content="es_ES">
-<meta property="og:locale:alternate" content="it_IT">
-<meta property="og:locale:alternate" content="pt_BR">
-<meta property="og:locale:alternate" content="nl_NL">
-<meta property="og:image" content="https://locsim.rockykln.com/og.jpg?v=5">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LocSim: Location Simulator">
-<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/playground/playground.css">
+<link rel="stylesheet" href="/refresh.css">
 <script src="/theme.js"></script>
-<script src="/clipboard.js" defer></script>
-<script src="/copy.js" defer></script>
-<script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":12102639,"components":[{"type":10,"content":"## Setup – LocSim\nSet up LocSim once: Developer Mode, Wi-Fi connections and the pairing file, with a Mac, Windows or Linux computer."},{"type":12,"items":[{"media":{"url":"https://locsim.rockykln.com/og.jpg?v=5"},"description":"Setup – LocSim"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Join the beta","url":"https://testflight.apple.com/join/vyrbctky"},{"type":2,"style":5,"label":"GitHub","url":"https://github.com/Rockykln/locsim"}]}]}}</script>
+<script src="/refresh.js" defer></script>
 </head>
-<body>
+<body class="playground-page">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
-<a class="brand" href="/" aria-label="LocSim"><img src="/brand-light.svg" alt="" width="34" height="32"><span>LocSim</span></a>
-<nav class="site-nav" aria-label="Main"><a href="/">Home</a><a href="/support/">Support</a><a href="/faq/">FAQ</a><a href="/privacy/">Privacy</a><details class="lang-menu"><summary title="Language" aria-label="Language: English"><img src="/flags/gb.svg" alt="" width="24" height="16"></summary><ul><li><a href="/setup/" hreflang="en" lang="en" aria-current="true"><img src="/flags/gb.svg" alt="" width="24" height="16">English</a></li><li><a href="/de/setup/" hreflang="de" lang="de"><img src="/flags/de.svg" alt="" width="24" height="16">Deutsch</a></li><li><a href="/fr/setup/" hreflang="fr" lang="fr"><img src="/flags/fr.svg" alt="" width="24" height="16">Français</a></li><li><a href="/es/setup/" hreflang="es" lang="es"><img src="/flags/es.svg" alt="" width="24" height="16">Español</a></li><li><a href="/it/setup/" hreflang="it" lang="it"><img src="/flags/it.svg" alt="" width="24" height="16">Italiano</a></li><li><a href="/pt/setup/" hreflang="pt-BR" lang="pt-BR"><img src="/flags/br.svg" alt="" width="24" height="16">Português (Brasil)</a></li><li><a href="/nl/setup/" hreflang="nl" lang="nl"><img src="/flags/nl.svg" alt="" width="24" height="16">Nederlands</a></li></ul></details><button class="theme-toggle" type="button" hidden data-labels="{&quot;title&quot;: &quot;Theme&quot;, &quot;auto&quot;: &quot;Auto&quot;, &quot;light&quot;: &quot;Light&quot;, &quot;dark&quot;: &quot;Dark&quot;}"><svg class="i-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="currentColor"/></svg></button></nav>
+  <a class="brand" href="/" aria-label="Project home"><img src="/brand-light.svg" alt="" width="34" height="32"><span>LocSim Project</span></a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a><a href="/playground/">Project Lab</a><a href="/setup/" aria-current="page">Build &amp; Setup</a>
+    <a href="https://github.com/MONEYMAN0009/locsim-modified-">Source</a>
+    <button class="theme-toggle" type="button" hidden data-labels="{&quot;title&quot;:&quot;Theme&quot;,&quot;auto&quot;:&quot;Auto&quot;,&quot;light&quot;:&quot;Light&quot;,&quot;dark&quot;:&quot;Dark&quot;}">
+      <svg class="i-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
+      <svg class="i-light" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="currentColor"/></svg>
+    </button>
+  </nav>
 </header>
-<main id="main">
-<div class="doc wrap"><article><h1>Setup</h1>
-<p class="lead">You do this once, with a Mac, Windows or Linux computer and a USB cable. After that LocSim works without a computer.</p>
-<h2>Before you start</h2>
-<ul>
-<li>LocSim is installed on your iPhone (iOS 17.4 or later).</li>
-<li>The device is connected by USB, unlocked and trusts the computer.</li>
-</ul>
-<h2>1. Enable Developer Mode</h2>
-<p>Open Settings &gt; Privacy &amp; Security &gt; Developer Mode, turn it on, restart and confirm.</p>
-<p>The switch only appears after the device was connected to Xcode. Without Xcode, for example on Windows or Linux, make it appear with <a href="https://github.com/doronz88/pymobiledevice3">pymobiledevice3</a>:</p>
-<pre><code>pymobiledevice3 amfi reveal-developer-mode</code></pre>
-<h2>2. Allow connections over Wi-Fi</h2>
-<p>Without this the device does not offer pairing on the network.</p>
-<ul>
-<li><strong>Mac:</strong> select the device in Finder and turn on <em>Show this iPhone when on Wi-Fi</em>.</li>
-<li><strong>Windows:</strong> the same option in the Apple Devices app.</li>
-<li><strong>Linux:</strong> <code>pymobiledevice3 lockdown wifi-connections on</code></li>
-</ul>
-<h2>3. Create the pairing file</h2>
-<p>The script downloads <code>idevice-tools</code>, verifies its checksum and writes <code>rppairing.plist</code>. You can <a href="https://github.com/Rockykln/locsim/tree/3f1e814706954ace087cc5b76ff6c86fcce72785/tools">read the scripts</a> first.</p>
-<h3>Mac and Linux</h3>
-<pre><code>curl -fLO https://raw.githubusercontent.com/Rockykln/locsim/3f1e814706954ace087cc5b76ff6c86fcce72785/tools/make-pairing.sh</code></pre>
-<p class="checksum">Optional, before running it: <code>shasum -a 256 make-pairing.sh</code> (Linux: <code>sha256sum make-pairing.sh</code>) must show: <code data-sha="make-pairing.sh">edd555376e9df9b78a3576074d343d59d58bbcf304229631ec9a93ed1c2dae62</code></p>
-<pre><code>bash make-pairing.sh</code></pre>
-<p>Linux also needs an x86_64 computer, <code>usbmuxd</code> and glibc 2.38 or newer: Debian 13, Ubuntu 24.04, Fedora 39 or later.</p>
-<h3>Windows</h3>
-<p>Needs 64-bit Windows (on ARM, Windows 11) and the Apple Devices app or iTunes. In PowerShell:</p>
-<pre><code>curl.exe -fLO https://raw.githubusercontent.com/Rockykln/locsim/3f1e814706954ace087cc5b76ff6c86fcce72785/tools/make-pairing.ps1</code></pre>
-<p class="checksum">Optional check: <code>Get-FileHash make-pairing.ps1</code> must show: <code data-sha="make-pairing.ps1">51A4365E596C21425292D80442C3355DA7936C7EA59DB35051A4058F92D830F5</code></p>
-<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File make-pairing.ps1</code></pre>
-<h2>4. Import the file into LocSim</h2>
-<ol>
-<li>If LocSim is installed, the script copies the file into the app and deletes it from the computer. Open LocSim; Settings &gt; Pairing shows the file as imported.</li>
-<li>Otherwise, copy <code>rppairing.plist</code> into the LocSim folder in the Files tab of Finder or the Apple Devices app; LocSim takes it in by itself when you open it. Or send it to the device with AirDrop and import it under LocSim &gt; Settings &gt; Pairing. Avoid cloud storage, and delete the file from the computer afterwards, because it grants access to the device.</li>
-</ol>
-<h2>5. Set your first location</h2>
-<ol>
-<li>Join any Wi-Fi network and open LocSim.</li>
-<li>Long-press the map, search for a place or enter coordinates, then tap Set Location.</li>
-<li>Allow the VPN configuration, Local Network access and location access when iOS asks. LocSim only uses the VPN configuration to reach this iPhone; if another VPN is selected, iOS turns it off.</li>
-<li>If iOS has not provided the Developer Disk Image, LocSim asks once to download it from GitHub, about 16 MB.</li>
-</ol>
-<p>Keep LocSim running in the background: closing it restores the real location, as Clear does.</p>
-<h2>What you have to repeat</h2>
-<ul>
-<li><strong>After a restart:</strong> nothing to do, LocSim starts its connection when needed.</li>
-<li><strong>After an iOS update, a device reset or clearing trusted computers:</strong> create a new pairing file (steps 3 and 4).</li>
-</ul>
-<p>Something not working? See <a href="/support/">Support</a>.</p>
-</article></div>
+<main id="main" class="wrap pg-main">
+  <section class="pg-hero">
+    <p class="eyebrow">Our fork · Independent iPhone app · In development</p>
+    <h1>Build and pair our own iPhone app.</h1>
+    <p class="lead">We are using the open-source LocSim code as the foundation, then building our own app with the routing, WireGuard and onboarding features developed in this repository. The upstream LocSim TestFlight app is not our product and is not a dependency.</p>
+    <div class="pg-actions">
+      <a class="button" href="/playground/">Explore the Project Lab</a>
+      <a class="button secondary" href="https://github.com/MONEYMAN0009/locsim-modified-">Open our source code</a>
+    </div>
+  </section>
+  <section class="pg-section">
+    <p class="eyebrow">Current install status</p>
+    <h2>Our custom iPhone build is not ready to install yet.</h2>
+    <p>The repository contains the inherited location-simulation app source, our Swift routing policy, the experimental WireGuard bridge and profile-import code. We have also moved the app, extension, widget and App Group identifiers into our own namespace.</p>
+    <p class="pg-caution"><strong>Do not use the original developer's TestFlight build as a substitute.</strong> It does not contain our fork's new features, it uses the upstream app identity, and it is not the app this project is building.</p>
+    <div class="pg-status-grid">
+      <div><span class="pg-status-dot pass"></span><strong>Our source repository</strong><p>Development happens in MONEYMAN0009/locsim-modified-.</p></div>
+      <div><span class="pg-status-dot pass"></span><strong>Our app identifiers</strong><p>The project uses com.moneyman0009.locsim and matching extension/App Group IDs.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>Apple capability setup</strong><p>Our own App ID, App Group and Network Extension capability still need registration under an Apple Developer team.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>Signed device build</strong><p>The CI build is unsigned. A signed app and packet-tunnel extension still need to be installed and tested on an iPhone.</p></div>
+    </div>
+  </section>
+  <section class="pg-section">
+    <p class="eyebrow">Why it cannot be installed today</p>
+    <h2>The remaining Apple requirement</h2>
+    <p>Windows can be used for source control, code editing, pairing preparation and the browser Project Lab. It cannot run Xcode natively. GitHub Actions can compile an unsigned iOS build on a hosted Mac runner, but an unsigned build cannot be installed on the iPhone.</p>
+    <p>The combined app uses Apple's Network Extension capability for its packet-tunnel extension. A real-device build needs our own registered identifiers, the Network Extension entitlement enabled for our App ID, valid provisioning/signing and a physical-iPhone test. This project does not have those signing prerequisites yet.</p>
+    <p class="pg-small">The identifiers currently prepared in the source are <code>com.moneyman0009.locsim</code>, <code>com.moneyman0009.locsim.tunnel</code>, <code>com.moneyman0009.locsim.widgets</code> and <code>group.com.moneyman0009.locsim</code>. They are project settings, not proof that Apple has registered or approved the capabilities.</p>
+  </section>
+  <section class="pg-section">
+    <p class="eyebrow">When our signed build is available</p>
+    <h2>Prepare your iPhone and import its pairing file</h2>
+    <p>These are the steps the project will use once our own signed build is installed. You do not need the upstream TestFlight app for any of them.</p>
+    <h3>1. Prepare the iPhone</h3>
+    <ol>
+      <li>Connect the iPhone to your Windows PC using USB, unlock it and tap <strong>Trust This Computer</strong>.</li>
+      <li>Install and open Apple's <strong>Apple Devices</strong> app on Windows so its USB support is available.</li>
+      <li>Enable <strong>Settings → Privacy &amp; Security → Developer Mode</strong> on the iPhone, then restart and confirm.</li>
+      <li>In Apple Devices, enable the option to show the iPhone when connected over Wi-Fi if you want to use Wi-Fi pairing later.</li>
+    </ol>
+    <h3>2. Create the pairing file from our repository</h3>
+    <p>When the custom app is ready, clone <strong>our</strong> repository and run its pairing script. Do not download the script from the original developer's repository.</p>
+    <pre><code>git clone https://github.com/MONEYMAN0009/locsim-modified-.git
+cd locsim-modified-
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-pairing.ps1</code></pre>
+    <p>The script uses our app bundle identifier, <code>com.moneyman0009.locsim</code>, when copying <code>rppairing.plist</code> into the installed app. Keep the pairing file private: it grants access to your device.</p>
+    <h3>3. Open our app and set a test location</h3>
+    <p>After our signed app is installed, open it, approve the iOS VPN configuration prompt when requested, import the pairing file if it was not copied automatically, and follow the in-app instructions. This final device workflow still needs to be validated against our own build.</p>
+  </section>
+  <section class="pg-section">
+    <p class="eyebrow">Source and attribution</p>
+    <h2>Built from open-source code, maintained in our own repository</h2>
+    <p>The starting location-simulation code comes from <a href="https://github.com/Rockykln/locsim">Rockykln's open-source LocSim project</a>, published under the MIT License. We retain the required license and copyright notices while making our own fork, app configuration and feature changes here.</p>
+    <p>Our project source, feature branches and development history live at <a href="https://github.com/MONEYMAN0009/locsim-modified-">github.com/MONEYMAN0009/locsim-modified-</a>.</p>
+  </section>
 </main>
 <footer class="site-footer wrap">
-<p class="footer-note">© 2026 rockykln · Not affiliated with Apple. Using a simulated location may violate the terms of other apps and services; you are responsible for how you use LocSim.</p>
-<nav aria-label="Footer"><a class="with-icon" href="https://github.com/Rockykln/locsim"><svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a><a href="/setup/">Setup</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a></nav>
+  <p class="footer-note">Independent development project based on open-source LocSim code. The browser Project Lab is educational and does not start a VPN or change GPS.</p>
+  <nav aria-label="Footer"><a href="/">Home</a><a href="/playground/">Project Lab</a><a href="https://github.com/MONEYMAN0009/locsim-modified-">Our source</a><a href="https://github.com/Rockykln/locsim">Original source and attribution</a></nav>
 </footer>
 </body>
 </html>
