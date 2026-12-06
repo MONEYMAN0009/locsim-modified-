@@ -29,18 +29,18 @@ Links:
 1. Create or sign in to a free hide.me account. Do not start a paid trial or upgrade.
 2. Turn off the Proton VPN app or any other VPN app tunnel on the iPhone. The experiment uses a native IKEv2 Personal VPN profile, not a second custom packet-tunnel app.
 3. In the hide.me member area, locate the alternative IKEv2 server address and your account username/password. Keep the credentials private.
-5. On iPhone, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration…**.
-6. Choose **IKEv2**.
-7. Description: `hide.me Personal VPN`.
-8. Server: the alternative IKEv2 server address from your account.
-9. Remote ID: `hide.me`.
-10. Enter your hide.me account username and password. Leave Local ID blank unless the provider shows a different account-specific value.
-11. Tap Done and enable the IKEv2 connection.
-12. Open Safari and check the VPN address at https://hide.me/en/check.
-13. Leave IKEv2 enabled. Open the existing LocSim TestFlight app and start your normal location simulation.
-14. Check iPhone VPN settings to see whether LocSim and hide.me remain active together.
-15. Recheck the public IP and run DNS/IPv6 leak checks. Verify that LocSim continues updating the simulated location.
-16. Do not call it a leak-free full tunnel unless IPv4, IPv6 and DNS have been checked.
+4. On iPhone, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration…**.
+5. Choose **IKEv2**.
+6. Description: `hide.me Personal VPN`.
+7. Server: the alternative IKEv2 server address from your account.
+8. Remote ID: `hide.me`.
+9. Enter your hide.me account username and password. Leave Local ID blank unless the provider shows a different account-specific value.
+10. Tap Done and enable the IKEv2 connection.
+11. Open Safari and check the VPN address at https://hide.me/en/check.
+12. Leave IKEv2 enabled. Open the existing LocSim TestFlight app and start your normal location simulation.
+13. Check iPhone VPN settings to see whether LocSim and hide.me remain active together.
+14. Recheck the public IP and run DNS/IPv6 leak checks. Verify that LocSim continues updating the simulated location.
+15. Do not call it a leak-free full tunnel unless IPv4, IPv6 and DNS have been checked.
 
 ## What to record
 
