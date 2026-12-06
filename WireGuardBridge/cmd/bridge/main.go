@@ -2,17 +2,18 @@ package main
 
 /*
 #include <stdint.h>
+#include <stdlib.h>
 */
 import "C"
 
 import (
 	"sync"
+	"unsafe"
 
-	"golang.org/x/sys/unix"
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/device"
 
-	"github.com/MONEYMAN0009/locsim-modified-/WireGuardBridge/internal/packetflowtun"
+	"github.com/moneyman0009/locsim-modified-/wireguardbridge/internal/packetflowtun"
 )
 
 const (
@@ -30,19 +31,31 @@ var (
 	tunnelsMu sync.Mutex
 	tunnels   = make(map[int32]runningTunnel)
 	nextID    int32
+
+	lastErrorMu sync.Mutex
+	lastError   string
 )
+
+func setLastError(message string) {
+	lastErrorMu.Lock()
+	lastError = message
+	lastErrorMu.Unlock()
+}
 
 // locsimWGStart receives a connected SOCK_DGRAM socket descriptor owned by the Swift side.
 // settings is WireGuard's UAPI text. Do not log it: it contains the private key.
 //
 //export locsimWGStart
 func locsimWGStart(settings *C.char, socketFD C.int, mtu C.int) C.int32_t {
+	setLastError("")
 	if settings == nil || socketFD < 0 || mtu <= 0 {
+		setLastError("invalid start arguments")
 		return C.int32_t(startInvalidArguments)
 	}
 
 	tunDevice, err := packetflowtun.New(int(socketFD), int(mtu))
 	if err != nil {
+		setLastError(err.Error())
 		return C.int32_t(startInvalidSocket)
 	}
 
@@ -53,10 +66,12 @@ func locsimWGStart(settings *C.char, socketFD C.int, mtu C.int) C.int32_t {
 	wgDevice := device.NewDevice(tunDevice, conn.NewStdNetBind(), logger)
 	if err := wgDevice.IpcSet(C.GoString(settings)); err != nil {
 		wgDevice.Close()
+		setLastError(err.Error())
 		return C.int32_t(startInvalidConfig)
 	}
 	if err := wgDevice.Up(); err != nil {
 		wgDevice.Close()
+		setLastError(err.Error())
 		return C.int32_t(startDeviceUpFailed)
 	}
 
@@ -93,17 +108,26 @@ func locsimWGStop(identifier C.int32_t) {
 	}
 }
 
-// locsimWGLastErrorCode documents the negative error codes returned by locsimWGStart.
+// locsimWGCopyLastError returns a newly allocated C string owned by the caller.
+// The Swift wrapper must release it with locsimWGFreeString. The message never includes UAPI text.
 //
-//export locsimWGLastErrorCode
-func locsimWGLastErrorCode() C.int32_t {
-	return -5
+//export locsimWGCopyLastError
+func locsimWGCopyLastError() *C.char {
+	lastErrorMu.Lock()
+	message := lastError
+	lastErrorMu.Unlock()
+	return C.CString(message)
+}
+
+// locsimWGFreeString releases a string returned by locsimWGCopyLastError.
+//
+//export locsimWGFreeString
+func locsimWGFreeString(value *C.char) {
+	if value != nil {
+		C.free(unsafe.Pointer(value))
+	}
 }
 
 func main() {
 	// The binary is built as a C archive and loaded by the iOS Network Extension.
 }
-
-// Keep the imported unix package referenced in c-archive builds so the socket bridge and
-// the Go runtime use the same supported Darwin syscall package in the iOS target.
-var _ = unix.EBADF
