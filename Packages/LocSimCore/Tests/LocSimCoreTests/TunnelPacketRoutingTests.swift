@@ -67,6 +67,27 @@ final class TunnelPacketRoutingTests: XCTestCase {
         XCTAssertEqual(policy.disposition(for: wrongSource), .drop)
     }
 
+    func testEmptyAllowedIPsPreservesLocalOnlyMode() {
+        let localPacket = ipv4Packet(
+            from: [10, 7, 0, 0],
+            to: [10, 7, 0, 1]
+        )
+        let internetPacket = ipv4Packet(to: [8, 8, 8, 8])
+        let ipv6Packet = self.ipv6Packet(to: [
+            0x26, 0x06, 0x47, 0x00, 0x47, 0x00, 0, 0,
+            0, 0, 0, 0, 0, 0, 0x11, 0x11
+        ])
+        let expectedLocalReply = ipv4Packet(
+            from: [10, 7, 0, 1],
+            to: [10, 7, 0, 0]
+        )
+        let policy = TunnelPacketRoutingPolicy(wireGuardAllowedIPs: [])
+
+        XCTAssertEqual(policy.disposition(for: localPacket), .loopback(expectedLocalReply))
+        XCTAssertEqual(policy.disposition(for: internetPacket), .drop)
+        XCTAssertEqual(policy.disposition(for: ipv6Packet), .drop)
+    }
+
     func testIPv4DefaultRouteGoesToWireGuard() throws {
         let packet = ipv4Packet(to: [8, 8, 8, 8])
         let policy = TunnelPacketRoutingPolicy(wireGuardAllowedIPs: [
