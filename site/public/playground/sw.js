@@ -10,6 +10,8 @@ const APP_SHELL = [
   "./icon-512.png",
   "./windows-gateway/",
   "./windows-gateway/index.html",
+  "./ios-personal-vpn/",
+  "./ios-personal-vpn/index.html",
   "/style.css",
   "/theme.js",
   "/brand-light.svg"
