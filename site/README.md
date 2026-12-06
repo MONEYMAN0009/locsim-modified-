@@ -1,4 +1,4 @@
-# locsim.rockykln.com
+# LocSim Modified — project website
 
 Static pages for the product, setup guide, support, FAQ, privacy policy and imprint, served by a
 Cloudflare Worker with static assets only (no script).
@@ -27,7 +27,7 @@ a native VPN client, modify system networking, or change device GPS. The sky and
 
 ## App link
 
-The website button in the app opens `locsim-app.rockykln.com`, a one-file Worker in
+The website button in the app opens `locsim-app.github.com/MONEYMAN0009/locsim-modified-`, a one-file Worker in
 `app-link/` that only redirects to the site. Cloudflare's standard request metrics
 for that hostname give a rough count: they include every request to the host, also from
 bots and link previews, not only the button in the app.

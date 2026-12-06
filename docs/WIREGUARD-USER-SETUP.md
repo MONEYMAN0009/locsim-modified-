@@ -1,6 +1,6 @@
 # Using the experimental LocSim + WireGuard build
 
-This guide describes the experimental implementation in `experiment/demo-free-vpn-onboarding`, built on `experiment/wireguard-socket-tun`. The app and extension build unsigned in GitHub Actions, but the combined tunnel has **not** been installed or runtime-tested on a physical iPhone.
+This guide describes the experimental implementation in our independent fork, `MONEYMAN0009/locsim-modified-`. We use the open-source LocSim source as a starting point, then build and maintain our own app and extensions here. The original developer's TestFlight build is not used as our app or as a dependency. The app and extension build unsigned in GitHub Actions, but the combined tunnel has **not** been installed or runtime-tested on a physical iPhone.
 
 ## What this feature is meant to do
 
@@ -21,7 +21,7 @@ Proton's current support documentation describes downloading a standard WireGuar
 2. Sign in to [account.protonvpn.com/downloads](https://account.protonvpn.com/downloads).
 3. Choose **WireGuard configuration**, create a configuration, and download the `.conf` file.
 4. Keep that file private. It contains the private key for your account's VPN configuration.
-5. Once using a correctly signed build, open **Settings → VPN → WireGuard VPN → Set Up a Free VPN**, follow the guide, then return and import the file.
+5. Once our own correctly signed fork build is available, open **Settings → VPN → WireGuard VPN → Set Up a Free VPN**, follow the guide, then return and import the file.
 
 The in-app help only links to Proton and explains the manual steps. It does not ask for Proton credentials, log in to Proton, download profiles on the user's behalf, or provide a shared profile. Each user must create their own configuration. Do not share, publish, or commit the `.conf` file.
 
@@ -39,19 +39,19 @@ A real iPhone test needs all of the following:
 
 1. A signed LocSim app and packet-tunnel extension built for your own Apple developer team.
 2. The `packet-tunnel-provider` value in the Network Extensions entitlement enabled for the app ID, with matching provisioning for the app and extension.
-3. Bundle identifiers and the app-group identifier set to values registered to that Apple team. The defaults in this repository mirror the original LocSim project and may not belong to you.
+3. Bundle identifiers and the app-group identifier set to values registered to that Apple team. The fork now uses `com.moneyman0009.locsim`, `com.moneyman0009.locsim.tunnel`, `com.moneyman0009.locsim.widgets` and `group.com.moneyman0009.locsim`. These identifiers must be registered with the project owner's Apple Developer team before signing.
 4. A physical iPhone and a valid WireGuard profile/server.
 
 Apple documents that `NEPacketTunnelProvider` requires the `com.apple.developer.networking.networkextension` entitlement and that the entitlement must be enabled for the App ID. An unsigned CI build cannot supply this entitlement or create a signed installable app.
 
-The current project owner has a Windows PC, no Mac and no paid Apple Developer membership. GitHub Actions can compile an unsigned build on a hosted Mac runner, but it cannot grant the entitlement or replace device testing. The working LocSim TestFlight installation is not changed by this experimental branch.
+The current project owner has a Windows PC, no Mac and no paid Apple Developer membership. GitHub Actions can compile an unsigned build on a hosted Mac runner, but it cannot grant the entitlement or replace device testing. This work is intended to become our own installable app. There is currently no signed installable build of this fork.
 
 ## Profile import flow in the app
 
 Once you have a correctly signed build containing the new Settings screen:
 
 1. Save your WireGuard `.conf` file in the iPhone Files app.
-2. Open LocSim and go to **Settings → VPN → WireGuard VPN**.
+2. Open our app and go to **Settings → VPN → WireGuard VPN**.
 3. Choose **Import WireGuard Profile** and select the `.conf` file.
 4. Review the profile confirmation. Adding the configuration may replace another active VPN.
 5. Approve the iOS VPN configuration prompt.
@@ -59,7 +59,7 @@ Once you have a correctly signed build containing the new Settings screen:
 7. Stop an existing LocSim simulation and start it again so the packet-tunnel provider loads the new profile.
 8. Confirm the WireGuard server reports a handshake and that traffic exits through the expected VPN endpoint while LocSim continues to update the simulated location.
 
-To return to LocSim-only behavior, open the same Settings page and remove the WireGuard profile. Stop and restart LocSim. With no WireGuard profile installed, the provider uses the original local-only route behavior.
+To return our app to location-simulation-only behavior, open the same Settings page and remove the WireGuard profile. Stop and restart our app. With no WireGuard profile installed, the provider uses the local-only route behavior.
 
 ## Profile values currently supported
 
@@ -95,7 +95,7 @@ Additional constraints:
 - Never commit your `.conf` file, private key, preshared key, pairing files, device identifiers, certificates or provisioning profiles.
 - Do not send WireGuard secrets to GitHub issues, Copilot, chat or diagnostic logs.
 - The private WireGuard UAPI data is stored in a shared Keychain item; iOS VPN preferences store only its persistent reference and non-secret route metadata.
-- If the VPN fails to start, remove the profile and restart LocSim to return to the local-only behavior.
+- If the VPN fails to start, remove the profile and restart our app to return to the local-only behavior.
 
 ## What has and has not been verified
 

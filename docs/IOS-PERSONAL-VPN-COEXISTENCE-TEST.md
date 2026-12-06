@@ -1,4 +1,6 @@
-# No-cost iPhone Personal VPN coexistence test
+# iPhone Personal VPN coexistence test — observed result
+
+> **Test outcome (December 2026): this approach failed on the project owner's iPhone.** When one VPN connected, iOS disconnected the other. Do not repeat this as the primary path. The remaining sections document the original hypothesis and experiment for historical context; they are not a claim that coexistence works.
 
 ## Why this may bypass the modified-app signing blocker
 

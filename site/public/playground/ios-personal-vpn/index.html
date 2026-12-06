@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>iPhone Personal VPN + LocSim — Free Coexistence Test</title>
+<title>IKEv2 Coexistence Test Result — LocSim Playground</title>
 <meta name="description" content="Experimental guide to test a native iOS IKEv2 Personal VPN alongside the existing LocSim local packet tunnel.">
 <link rel="canonical" href="https://locsim.rockykln.com/playground/ios-personal-vpn/">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/playground/playground.css">
+<link rel="stylesheet" href="/refresh.css">
 <script src="/theme.js"></script>
+<script src="/refresh.js" defer></script>
 </head>
 <body class="playground-page">
 <a class="skip" href="#main">Skip to content</a>
@@ -19,86 +21,30 @@
 </header>
 <main id="main" class="wrap pg-main">
 <section class="pg-hero">
-  <p class="eyebrow">Experimental · iPhone only · No Mac or new app signing</p>
-  <h1>Try a native iPhone VPN alongside LocSim.</h1>
-  <p class="lead">This is our best candidate for a direct iPhone test using the LocSim TestFlight app you already have. The idea is to use iOS's built-in IKEv2 Personal VPN in Settings, while LocSim keeps its existing local packet tunnel.</p>
-  <p class="pg-caution"><strong>Not yet tested on your phone.</strong> Apple documents that a Personal VPN can stay connected with a custom tunnel-provider VPN. LocSim uses that custom tunnel-provider model and routes its special local device peer only. The provider's manual IKEv2 settings must work with your free account for this test to succeed.</p>
+  <p class="eyebrow">iPhone test result · No-cost experiment</p>
+  <h1>IKEv2 did not coexist with LocSim on our test iPhone.</h1>
+  <p class="lead">We tried the built-in iPhone IKEv2 Personal VPN alongside the existing LocSim TestFlight tunnel. When one VPN connected, iOS disconnected the other. This did not achieve the combined GPS-simulation and VPN-routing goal.</p>
+  <p class="pg-caution"><strong>Recommendation: do not repeat this setup as the main solution.</strong> The result applies to the configuration we tested. It does not prove that every VPN pairing on every iPhone behaves identically.</p>
 </section>
-
 <section class="pg-section">
-  <p class="eyebrow">Why this might work</p><h2>iOS has two different VPN configuration types</h2>
-  <div class="pg-cards">
-    <article class="pg-card"><span class="pg-card-symbol local">LS</span><h3>LocSim TestFlight</h3><p>LocSim uses Apple's <code>NETunnelProviderManager</code> for a custom packet-tunnel extension. Its current route is the local <code>10.7.0.1/32</code> peer, with the default route excluded.</p></article>
-    <article class="pg-card"><span class="pg-card-symbol vpn">IKE</span><h3>Native Personal VPN</h3><p>iPhone Settings can create an IKEv2 Personal VPN directly, without installing another VPN provider app or another packet-tunnel extension.</p></article>
-    <article class="pg-card"><span class="pg-card-symbol drop">↔</span><h3>Route priority</h3><p>Apple says the custom tunnel takes precedence for overlapping routes; other traffic assigned to the Personal VPN can keep using it. This is the behavior we need to test.</p></article>
+  <p class="eyebrow">What happened</p><h2>The test in four steps</h2>
+  <div class="pg-gateway-steps">
+    <div><b>1</b><span>We configured the native IKEv2 profile in iPhone Settings.</span></div>
+    <div><b>2</b><span>We confirmed the IKEv2 connection could be activated.</span></div>
+    <div><b>3</b><span>We started the existing LocSim TestFlight tunnel.</span></div>
+    <div><b>4</b><span>iOS disconnected one of the VPN connections, so both could not stay active together in this test.</span></div>
   </div>
-  <p class="pg-small">This is different from connecting to a provider's iOS VPN app. For this experiment, use **Add VPN Configuration → IKEv2** inside iPhone Settings.</p>
 </section>
-
 <section class="pg-section">
-  <p class="eyebrow">Provider candidate</p><h2>hide.me native IKEv2 setup</h2>
-  <p>hide.me's documentation gives us a stronger free option than the IKEv2 page alone suggests: its native Windows IKEv2 guide uses the free-specific server hostname <code>free-nl.hide.me</code>, and hide.me says VPN usernames are available on Free accounts. Its iPhone guide separately documents manual IKEv2 in Settings. This is good evidence that a free account can use native IKEv2, although hide.me does not explicitly guarantee the iOS manual setup for every Free account. Try it without paying; stop if your free account rejects it.</p>
-  <p><a href="https://hide.me/en/free-vpn">hide.me Free VPN</a> · <a href="https://hide.me/en/help/setup-ios-ikev2/">Official iOS IKEv2 instructions</a> · <a href="https://hide.me/en/help/how-to-change-hide-me-vpn-server-location/">Free server locations</a></p>
-  <p class="pg-caution">Do not use the hide.me app's Connect button for this specific coexistence experiment. Disconnect Proton VPN or any other app-provided VPN tunnel first. The manual native IKEv2 profile in iPhone Settings is the important distinction. The provider page asks for an alternative server address from the member area, Remote ID <code>hide.me</code>, and your hide.me VPN username/password. The Windows IKEv2 guide names <code>free-nl.hide.me</code> as a free IKEv2 example; on iPhone, prefer the free server/alternative address shown by your own member area.</p>
+  <p class="eyebrow">Why we tried it</p><h2>The theory looked reasonable, but the real-device result matters more</h2>
+  <p>Apple's networking APIs distinguish built-in Personal VPN configurations from custom packet-tunnel configurations, and documentation describes route-priority behavior. We explored whether that distinction would let normal internet traffic use IKEv2 while LocSim kept its local device connection.</p>
+  <p class="pg-caution">Documentation and route theory are not proof that a specific pair of VPNs will remain connected on a real iPhone. Our actual test failed, so we are recording the observed behavior instead of continuing to recommend the theoretical path.</p>
 </section>
-
 <section class="pg-section">
-  <p class="eyebrow">Step 1</p><h2>Create a free hide.me account</h2>
-  <ol>
-    <li>Open <a href="https://hide.me/en/free-vpn">hide.me Free VPN</a> and create or sign into a free account.</li>
-    <li>Do not choose a trial or paid upgrade. This experiment is only worth doing if your account can connect without payment.</li>
-    <li>Sign in to the hide.me member area and find the alternative IKEv2 server address and your account credentials.</li>
-    <li>Keep your password private. Do not send the credentials or screenshots containing them to anyone.</li>
-  </ol>
-</section>
-
-<section class="pg-section">
-  <p class="eyebrow">Step 2</p><h2>Add IKEv2 in iPhone Settings</h2>
-  <ol>
-    <li>On the iPhone, open <strong>Settings → General → VPN &amp; Device Management → VPN</strong>.</li>
-    <li>Turn off any active VPN app tunnel first (for example, disconnect Proton VPN). Then tap <strong>Add VPN Configuration…</strong>.</li>
-    <li>For Type, choose <strong>IKEv2</strong>.</li>
-    <li>Description: <code>hide.me Personal VPN</code>.</li>
-    <li>Server: enter a free IKEv2 server address shown in your hide.me member area. The official Windows IKEv2 guide lists <code>free-nl.hide.me</code> as a free-server example; use it only if it appears as an available alternative for your account.</li>
-    <li>Remote ID: <code>hide.me</code>.</li>
-    <li>Enter your hide.me VPN username (shown in Account Settings) and password. This is not necessarily your email address. Leave Local ID blank unless hide.me's account-specific instructions say otherwise.</li>
-    <li>Tap Done, then enable the new IKEv2 connection.</li>
-  </ol>
-  <p class="pg-small">The provider's official guide shows these fields. Do not copy server addresses or passwords from another person's screenshots; use the values in your own account.</p>
-</section>
-
-<section class="pg-section">
-  <p class="eyebrow">Step 3</p><h2>Test it with the existing LocSim TestFlight app</h2>
-  <ol>
-    <li>With IKEv2 connected, open Safari and use <a href="https://hide.me/en/check">hide.me's connection checker</a> to verify the VPN exit.</li>
-    <li>Leave the native IKEv2 connection on. Open the existing LocSim TestFlight app you already use.</li>
-    <li>Start your normal LocSim location simulation using your existing pairing setup.</li>
-    <li>Return to Settings → General → VPN &amp; Device Management → VPN. Check whether both LocSim and the hide.me IKEv2 Personal VPN remain connected.</li>
-    <li>Open Safari again and re-check the public IP. It should still show the hide.me exit while LocSim is running.</li>
-    <li>Check DNS and IPv6 separately. A changed IPv4 address alone does not prove that DNS or IPv6 is routed safely.</li>
-    <li>Confirm LocSim still shows the selected simulated location while the native Personal VPN remains connected.</li>
-  </ol>
-</section>
-
-<section class="pg-section">
-  <p class="eyebrow">What counts as success?</p><h2>Record these four results</h2>
-  <div class="pg-status-grid">
-    <div><span class="pg-status-dot pass"></span><strong>IKEv2 connects alone</strong><p>It authenticates and the public IP changes.</p></div>
-    <div><span class="pg-status-dot pass"></span><strong>LocSim still connects</strong><p>The existing TestFlight simulation starts normally.</p></div>
-    <div><span class="pg-status-dot pass"></span><strong>Both remain connected</strong><p>Settings shows both VPN states active at once.</p></div>
-    <div><span class="pg-status-dot pass"></span><strong>Both outcomes persist</strong><p>LocSim keeps simulating while internet traffic still exits through hide.me.</p></div>
-  </div>
-  <p>If the free account rejects manual IKEv2, LocSim disables the other connection, or the public IP returns to your normal connection, stop and disconnect IKEv2. Do not pay to continue this experiment. We can fall back to the Windows gateway test.</p>
-</section>
-
-<section class="pg-section">
-  <p class="eyebrow">Undo</p><h2>Remove the test cleanly</h2>
-  <ol>
-    <li>Open Settings → General → VPN &amp; Device Management → VPN.</li>
-    <li>Turn off the hide.me IKEv2 connection.</li>
-    <li>Tap its information button and choose Delete VPN if you no longer want the test profile.</li>
-    <li>Leave LocSim's own TestFlight VPN configuration alone.</li>
-  </ol>
+  <p class="eyebrow">Next experiment</p><h2>Move to the Windows WireGuard gateway test</h2>
+  <p>The next no-cost experiment is to run WireGuard on the Windows PC, share that connection through a Windows hotspot, and connect the iPhone to the hotspot. This keeps WireGuard on the PC rather than asking iOS to run two VPN tunnels.</p>
+  <p class="pg-caution">This is still experimental and has not yet been tested on your Windows PC. It is a workaround, not proof that the modified WireGuard extension works inside LocSim.</p>
+  <div class="pg-actions"><a class="button" href="../windows-gateway/">Open the Windows gateway guide</a><a class="button secondary" href="/playground/">Back to Playground</a></div>
 </section>
 </main>
 <footer class="site-footer wrap"><p class="footer-note">Experimental setup. Apple documents the two VPN configuration classes, but this exact provider/profile combination and route outcome still need an iPhone test.</p><nav><a href="/playground/">Playground</a><a href="/">Home</a><a href="/privacy/">Privacy</a></nav></footer>

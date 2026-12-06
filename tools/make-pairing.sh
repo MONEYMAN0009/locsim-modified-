@@ -219,7 +219,7 @@ echo "To withdraw the trust, delete it there, or on the device use Settings > De
 echo "Clear Trusted Computers; LocSim then needs a new pairing file."
 # LocSim picks the file up from its Documents folder and removes it there.
 # The tool can report errors on stderr with exit code 0, so stderr counts as failure.
-if afc_err="$("$BIN" ${UDID_ARGS[@]+"${UDID_ARGS[@]}"} afc --documents com.rockykln.locsim upload "$TMP" /Documents/rppairing.plist 2>&1 >/dev/null)" && [[ -z "$afc_err" ]]; then
+if afc_err="$("$BIN" ${UDID_ARGS[@]+"${UDID_ARGS[@]}"} afc --documents com.moneyman0009.locsim upload "$TMP" /Documents/rppairing.plist 2>&1 >/dev/null)" && [[ -z "$afc_err" ]]; then
   echo "Copied into LocSim and removed here. Open LocSim to finish."
 else
   {

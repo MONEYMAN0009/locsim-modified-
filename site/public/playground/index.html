@@ -13,7 +13,9 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="./playground.css">
+<link rel="stylesheet" href="/refresh.css">
 <script src="/theme.js"></script>
+<script src="/refresh.js" defer></script>
 <script type="module" src="./playground.mjs"></script>
 </head>
 <body class="playground-page">
@@ -34,13 +36,23 @@
 <main id="main" class="wrap pg-main">
   <section class="pg-hero">
     <p class="eyebrow">Interactive learning tool · Free · Offline-ready</p>
-    <h1>See where each packet goes.</h1>
-    <p class="lead">Explore how LocSim keeps its special local device connection separate from WireGuard traffic. Change the example packet and AllowedIPs routes, then run the routing decision yourself.</p>
+    <h1>Understand the connection, one step at a time.</h1>
+    <p class="lead">New to VPNs or packet routing? Start with the short guide below, then try the interactive simulator. It explains what the project is designed to do—and what is still experimental—in plain language.</p>
     <div class="pg-actions">
       <button class="button" id="install-app" type="button" hidden>Install Playground</button>
       <a class="button secondary" href="#simulator">Open simulator</a>
+      <a class="button secondary" href="#engine-and-ios-prototype">See what's built</a>
     </div>
     <p class="pg-note">This is a simulator, not a VPN client. It sends no network packets, changes no GPS location and does not change your public IP.</p>
+  </section>
+
+  <section class="pg-section pg-start">
+    <div class="pg-section-head"><div><p class="eyebrow">Start here · Beginner guide</p><h2>Three simple things to know</h2><p>You do not need networking experience to explore this page.</p></div></div>
+    <div class="pg-cards">
+      <article class="pg-card"><span class="pg-card-symbol local">1</span><h3>LocSim changes the test location</h3><p>Your existing LocSim TestFlight app asks iOS to simulate a location. This project is exploring how internet traffic might be routed separately.</p></article>
+      <article class="pg-card"><span class="pg-card-symbol vpn">2</span><h3>A VPN routes internet traffic</h3><p>A VPN sends some or all internet traffic through another network. It does not automatically change the GPS location reported by the phone.</p></article>
+      <article class="pg-card"><span class="pg-card-symbol drop">3</span><h3>This page is a learning simulator</h3><p>Try sample routes below to understand the logic. It does not activate a VPN, change GPS, or send real network traffic.</p></article>
+    </div>
   </section>
 
   <section id="simulator" class="pg-section">
@@ -107,8 +119,8 @@
   </section>
 
   <section class="pg-section pg-gateway">
-    <div><p class="eyebrow">03 · Try on the iPhone first</p><h2>Native IKEv2 may work alongside LocSim</h2><p>Apple documents that a built-in IKEv2 Personal VPN can remain active alongside LocSim's custom tunnel-provider VPN. LocSim routes its special local peer and excludes the default route, so ordinary internet traffic may continue through the Personal VPN.</p><p class="pg-caution">This is the most promising direct iPhone test that needs no new app signing. hide.me publishes an iOS IKEv2 setup guide and free server locations, but its guide does not explicitly confirm manual IKEv2 for every free account. Do not pay if the free account refuses it.</p><a class="button secondary" href="./ios-personal-vpn/">Read the iPhone Personal VPN test guide</a></div>
-    <div class="pg-gateway-steps"><div><b>1</b><span>Set up IKEv2 in iPhone Settings, not in the provider app.</span></div><div><b>2</b><span>Verify the IKEv2 public IP.</span></div><div><b>3</b><span>Start your existing LocSim TestFlight simulation.</span></div><div><b>4</b><span>Check that both connections and the VPN IP remain active.</span></div></div>
+    <div><p class="eyebrow">03 · iPhone test result</p><h2>IKEv2 coexistence did not work on our test iPhone</h2><p>We tested the native IKEv2 approach. When one VPN connected, iOS disconnected the other. That means this route did not achieve the goal on the tested iPhone.</p><p class="pg-caution">Do not spend time repeating this setup as the main solution. The result is specific to the configuration we tested; it does not prove that every possible VPN pairing behaves the same way.</p><a class="button secondary" href="./ios-personal-vpn/">Read the test notes</a></div>
+    <div class="pg-gateway-steps"><div><b>1</b><span>We tried the built-in iPhone IKEv2 profile.</span></div><div><b>2</b><span>We started the LocSim TestFlight tunnel.</span></div><div><b>3</b><span>iOS disconnected one of the VPN connections.</span></div><div><b>4</b><span>We stopped treating this as the recommended path.</span></div></div>
   </section>
 
   <section class="pg-section pg-gateway">
@@ -125,17 +137,50 @@
     <p class="pg-small">The installed Playground is the same web simulator in an app-style window. It does not install a native VPN driver or configure system networking.</p>
   </section>
 
-  <section class="pg-section pg-status">
+  
+<section class="pg-section pg-build" id="engine-and-ios-prototype">
+  <div class="pg-section-head">
+    <div><p class="eyebrow">06 · The code behind the experiment</p><h2>What is already built in the development branches?</h2><p>These are real code changes, but they are not all running on your iPhone yet.</p></div>
+  </div>
+  <div class="pg-cards">
+    <article class="pg-card">
+      <span class="pg-build-state done">Implemented in Swift</span>
+      <h3>Routing policy and native demo</h3>
+      <p>The iOS code includes a pure packet-routing policy and a SwiftUI demo with six synthetic scenarios: LocSim local peer, IPv4/IPv6 full tunnel, split-tunnel include/exclude and invalid LocSim-peer traffic. The LocSim peer is handled first; other traffic is checked against AllowedIPs.</p>
+      <p class="pg-small">The Swift package suite recorded 124 passing tests on the feature branch. This is logic validation, not a live VPN test.</p>
+    </article>
+    <article class="pg-card">
+      <span class="pg-build-state prototype">Isolated prototype</span>
+      <h3>Go WireGuard socket-TUN bridge</h3>
+      <p>The Go component implements WireGuard's TUN device over a connected socket pair, with configuration-update and lifecycle hooks. Host race tests, vet checks and an unsigned iOS arm64 archive were built in CI.</p>
+      <p class="pg-small">It is not yet connected to the Swift packet dispatcher or the live iOS packet-tunnel provider.</p>
+    </article>
+    <article class="pg-card">
+      <span class="pg-build-state limited">Experimental iOS UI</span>
+      <h3>Import your own WireGuard profile</h3>
+      <p>The development app branch adds a settings screen to import and remove a user's own <code>.conf</code> profile, validate its settings and store secret key material in the iOS Keychain.</p>
+      <p class="pg-small">This screen is not in the existing TestFlight build. It requires a correctly signed app and Network Extension entitlement before it can be installed and tested on a real iPhone.</p>
+    </article>
+  </div>
+  <div class="pg-build-note">
+    <strong>Why the website cannot turn the VPN on:</strong>
+    <p>A normal website can run the educational simulator and show setup instructions, but iOS does not let a webpage install or operate this custom packet-tunnel extension. The live VPN must run inside a signed native iOS app with Apple's required entitlement.</p>
+  </div>
+</section>
+
+<section class="pg-section pg-status">
     <p class="eyebrow">Project status</p><h2>What has actually been verified?</h2>
     <div class="pg-status-grid">
       <div><span class="pg-status-dot pass"></span><strong>Automated logic tests</strong><p>Swift routing tests and browser simulator tests.</p></div>
       <div><span class="pg-status-dot pass"></span><strong>Unsigned iOS compilation</strong><p>The app and packet-tunnel extension compile in GitHub Actions.</p></div>
-      <div><span class="pg-status-dot pending"></span><strong>Native IKEv2 coexistence</strong><p>Apple documents this VPN-type pairing; the hide.me free-account setup and actual iPhone behavior still need testing.</p></div>
+      <div><span class="pg-status-dot failed"></span><strong>Native IKEv2 coexistence</strong><p>The tested iPhone disconnected one tunnel when the other connected.</p></div>
       <div><span class="pg-status-dot pending"></span><strong>Windows VPN gateway</strong><p>The WireGuard + Mobile Hotspot/ICS experiment has not yet been tried on the project owner's PC.</p></div>
       <div><span class="pg-status-dot pending"></span><strong>Custom WireGuard extension</strong><p>Still needs the Network Extension entitlement, signing, installation and a live WireGuard endpoint.</p></div>
+      <div><span class="pg-status-dot pass"></span><strong>Go bridge component checks</strong><p>Isolated host tests, race checks, vet and unsigned iOS archive were built in CI.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>WireGuard profile import UI</strong><p>Implemented in the experimental app branch; not signed, installed or tested on the iPhone.</p></div>
       <div><span class="pg-status-dot pending"></span><strong>LocSim + WireGuard bridge</strong><p>Not yet proven by a physical-device runtime test.</p></div>
     </div>
-    <p class="pg-small">The browser Playground tests routing decisions only. The native IKEv2 and Windows gateway experiments can test the existing TestFlight LocSim app with VPN-routed internet, but neither proves that the custom WireGuard Go engine works inside the modified iOS extension.</p>
+    <p class="pg-small">The browser Playground tests routing decisions only. The Windows gateway experiment may test the existing TestFlight LocSim app with VPN-routed internet, but it does not prove that the custom WireGuard Go engine works inside the modified iOS extension.</p>
   </section>
 </main>
 

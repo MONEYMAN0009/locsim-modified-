@@ -24,7 +24,7 @@ struct WidgetSnapshot: Codable, Equatable {
     var catalog: [Place]?
 
     static let empty = WidgetSnapshot(active: nil, since: nil, favorites: [])
-    static let group = "group.com.rockykln.locsim"
+    static let group = "group.com.moneyman0009.locsim"
     static let kind = "LocSimStatus"
     private static let key = "widgetSnapshot"
 
