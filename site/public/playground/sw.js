@@ -6,6 +6,8 @@ const APP_SHELL = [
   "./playground.mjs",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./windows-gateway/",
+  "./windows-gateway/index.html",
   "/style.css",
   "/theme.js",
   "/brand-light.svg"
@@ -35,7 +37,7 @@ self.addEventListener("fetch", event => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
         return response;
-      }).catch(() => caches.match("./index.html"))
+      }).catch(async () => (await caches.match(event.request)) || caches.match("./index.html"))
     );
     return;
   }
