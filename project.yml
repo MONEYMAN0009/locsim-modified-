@@ -28,6 +28,7 @@ targets:
     sources:
       - LocSim
       - LiveActivity
+      - Shared/WireGuardProfileKeychain.swift
       - path: THIRD_PARTY_LICENSES.md
         buildPhase: resources
       # Icon Composer file: Xcode builds the app icon for every supported iOS version from it
@@ -66,6 +67,7 @@ targets:
     platform: iOS
     sources:
       - LocSimTunnel
+      - Shared/WireGuardProfileKeychain.swift
     preBuildScripts:
       - name: Build WireGuard Go packet engine
         basedOnDependencyAnalysis: false
