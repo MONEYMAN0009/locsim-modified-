@@ -6,6 +6,8 @@ struct WireGuardSettingsView: View {
     @State private var profileInstalled = false
     @State private var isWorking = false
     @State private var showRemoveConfirmation = false
+    @State private var showInstallConfirmation = false
+    @State private var pendingConfiguration: [String: Any]?
     @State private var showError = false
     @State private var message = ""
 
@@ -104,6 +106,12 @@ struct WireGuardSettingsView: View {
         } message: {
             Text("The LocSim local GPS tunnel will remain available without WireGuard.")
         }
+        .alert("Add WireGuard to LocSim?", isPresented: $showInstallConfirmation) {
+            Button("Add Profile") { savePendingProfile() }
+            Button("Cancel", role: .cancel) { pendingConfiguration = nil }
+        } message: {
+            Text("This saves the profile in LocSim's iOS VPN configuration. Only one VPN can be connected at a time; when you start LocSim, it may replace another active VPN. iOS may ask you to approve the VPN configuration.")
+        }
         .alert("WireGuard", isPresented: $showError) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -128,9 +136,8 @@ struct WireGuardSettingsView: View {
                 do {
                     let data = try Data(contentsOf: url, options: .mappedIfSafe)
                     let configuration = try WireGuardProfileStore.makeProviderConfiguration(from: data)
-                    try await WireGuardProfileStore.save(configuration)
-                    profileInstalled = true
-                    message = "Profile imported. Stop any active LocSim simulation and reconnect to apply the WireGuard settings."
+                    pendingConfiguration = configuration
+                    showInstallConfirmation = true
                 } catch {
                     message = error.localizedDescription
                     showError = true
@@ -139,6 +146,23 @@ struct WireGuardSettingsView: View {
         case .failure(let error):
             message = error.localizedDescription
             showError = true
+        }
+    }
+
+    private func savePendingProfile() {
+        guard let configuration = pendingConfiguration else { return }
+        isWorking = true
+        Task {
+            defer { isWorking = false }
+            do {
+                try await WireGuardProfileStore.save(configuration)
+                profileInstalled = true
+                pendingConfiguration = nil
+                message = "Profile added. Stop any active LocSim simulation and reconnect to apply the WireGuard settings."
+            } catch {
+                message = error.localizedDescription
+                showError = true
+            }
         }
     }
 
