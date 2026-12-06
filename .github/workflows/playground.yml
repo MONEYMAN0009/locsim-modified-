@@ -42,7 +42,7 @@ jobs:
           assert manifest["scope"] == "/playground/"
           assert any("192x192" in icon.get("sizes", "") for icon in manifest["icons"])
           assert any("512x512" in icon.get("sizes", "") for icon in manifest["icons"])
-          for path in ("index.html", "playground.css", "playground.mjs", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "windows-gateway/index.html"):
+          for path in ("index.html", "playground.css", "playground.mjs", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "windows-gateway/index.html", "ios-personal-vpn/index.html"):
               assert (root / path).is_file(), f"Missing PWA asset: {path}"
           sw = (root / "sw.js").read_text()
           assert 'cache.put(event.request, response.clone())' in sw
