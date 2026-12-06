@@ -7,6 +7,7 @@ package main
 import "C"
 
 import (
+	"strings"
 	"sync"
 	"unsafe"
 
@@ -21,6 +22,7 @@ const (
 	startInvalidSocket    = -2
 	startInvalidConfig    = -3
 	startDeviceUpFailed   = -4
+	maxConfigBytes        = 64 * 1024
 )
 
 type runningTunnel struct {
@@ -51,14 +53,30 @@ func tunnelFor(identifier C.int32_t) (*runningTunnel, bool) {
 	return tunnel, exists
 }
 
+// copyConfig makes a bounded copy of the caller's bytes. It rejects embedded NULs so
+// C strings cannot truncate a UAPI configuration unexpectedly. The config contains secrets
+// and must never be included in error messages or logs.
+func copyConfig(settings *C.char, length C.size_t) (string, bool) {
+	if settings == nil || length == 0 || length > maxConfigBytes {
+		return "", false
+	}
+	value := C.GoStringN(settings, C.int(length))
+	if strings.IndexByte(value, 0) >= 0 {
+		return "", false
+	}
+	return value, true
+}
+
 // locsimWGStart receives a connected SOCK_DGRAM socket descriptor owned by the Swift side.
-// settings is WireGuard's UAPI text. Do not log it: it contains the private key.
+// settings is the WireGuard UAPI text and length is its exact byte count. Do not log it:
+// it contains private-key material.
 //
 //export locsimWGStart
-func locsimWGStart(settings *C.char, socketFD C.int, mtu C.int) C.int32_t {
+func locsimWGStart(settings *C.char, settingsLength C.size_t, socketFD C.int, mtu C.int) C.int32_t {
 	setLastError("")
-	if settings == nil || socketFD < 0 || mtu <= 0 {
-		setLastError("invalid start arguments")
+	config, ok := copyConfig(settings, settingsLength)
+	if !ok || socketFD < 0 || mtu <= 0 {
+		setLastError("invalid start arguments or configuration length")
 		return C.int32_t(startInvalidArguments)
 	}
 
@@ -73,14 +91,15 @@ func locsimWGStart(settings *C.char, socketFD C.int, mtu C.int) C.int32_t {
 		Errorf:   device.DiscardLogf,
 	}
 	wgDevice := device.NewDevice(tunDevice, conn.NewStdNetBind(), logger)
-	if err := wgDevice.IpcSet(C.GoString(settings)); err != nil {
+	if err := wgDevice.IpcSet(config); err != nil {
 		wgDevice.Close()
-		setLastError(err.Error())
+		// The parser's error may include part of a user-provided configuration value.
+		setLastError("invalid WireGuard UAPI configuration")
 		return C.int32_t(startInvalidConfig)
 	}
 	if err := wgDevice.Up(); err != nil {
 		wgDevice.Close()
-		setLastError(err.Error())
+		setLastError("could not start WireGuard device")
 		return C.int32_t(startDeviceUpFailed)
 	}
 
@@ -141,7 +160,7 @@ func locsimWGBumpSockets(identifier C.int32_t) C.int32_t {
 		return -1
 	}
 	if err := tunnel.device.BindUpdate(); err != nil {
-		setLastError(err.Error())
+		setLastError("WireGuard socket rebind failed")
 		return -2
 	}
 	tunnel.device.SendKeepalivesToPeersWithCurrentKeypair()
@@ -149,13 +168,15 @@ func locsimWGBumpSockets(identifier C.int32_t) C.int32_t {
 	return 0
 }
 
-// locsimWGSetConfiguration applies a replacement UAPI configuration to a running instance.
-// The settings string contains private-key material; never log or persist it.
+// locsimWGSetConfiguration applies a UAPI update to a running instance. It does not provide
+// transactional rollback if the UAPI parser rejects a partially applied update. The settings
+// bytes contain private-key material; never log or persist them.
 //
 //export locsimWGSetConfiguration
-func locsimWGSetConfiguration(identifier C.int32_t, settings *C.char) C.int32_t {
-	if settings == nil {
-		setLastError("missing WireGuard configuration")
+func locsimWGSetConfiguration(identifier C.int32_t, settings *C.char, settingsLength C.size_t) C.int32_t {
+	config, ok := copyConfig(settings, settingsLength)
+	if !ok {
+		setLastError("invalid WireGuard configuration length")
 		return -1
 	}
 	tunnel, exists := tunnelFor(identifier)
@@ -169,8 +190,9 @@ func locsimWGSetConfiguration(identifier C.int32_t, settings *C.char) C.int32_t 
 		setLastError("WireGuard tunnel is stopping")
 		return -2
 	}
-	if err := tunnel.device.IpcSet(C.GoString(settings)); err != nil {
-		setLastError(err.Error())
+	if err := tunnel.device.IpcSet(config); err != nil {
+		// Do not return parser errors: they may contain user-supplied configuration values.
+		setLastError("invalid WireGuard UAPI update")
 		return -3
 	}
 	setLastError("")
