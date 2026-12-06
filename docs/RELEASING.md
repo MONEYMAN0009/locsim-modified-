@@ -1,10 +1,6 @@
-# Releasing to TestFlight
+# Preparing a release of our own iOS app
 
-Builds are uploaded from Xcode on the Mac. The `testflight` workflow is kept for later
-but not used: its environment exists but has no secrets (steps 2 and 4 below were never
-done), so it cannot upload. It would archive with automatic, cloud-managed signing through the App
-Store Connect API, so no certificates or provisioning profiles would be stored in the
-repository or in secrets.
+This is a future checklist for distributing our independent fork. No TestFlight build or App Store Connect release is configured for this repository yet. Do not use the original LocSim developer's App Store Connect record, signing identities or bundle IDs. The app and extensions must be registered under our own Apple Developer team before any signed release.
 
 ## Version and build number
 
@@ -100,8 +96,7 @@ show it on every launch.
 
 ## External testers
 
-Access requests for Early Access and development builds arrive at locsim@rockykln.com
-(the website's beta dialog, locsim.rockykln.com/#beta, prepares the email). Inviting people outside the team requires external testing:
+No tester-request email or beta signup flow is configured for this fork. Once we have our own signed build and App Store Connect app record, inviting people outside the team will require external testing:
 
 1. In App Store Connect, create an external group and fill in the beta app
    information (description, feedback email, privacy policy URL).
