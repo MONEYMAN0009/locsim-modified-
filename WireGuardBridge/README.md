@@ -1,91 +1,99 @@
-# LocSim WireGuard socket-TUN prototype
+# WireGuard Go bridge for LocSim
 
-**Status: isolated prototype. Not linked into the LocSim app and not ready for daily use.**
+**Status:** integrated into the experimental `experiment/wireguard-socket-tun` branch and linked into the LocSim packet-tunnel extension. The unsigned app/extension build passes CI. A signed physical-iPhone VPN/GPS runtime test has not yet been possible.
 
-This directory explores how WireGuard Go could run behind a single packet dispatcher owned by LocSim's existing iOS Network Extension packet-tunnel provider.
+## Purpose
 
-## Why a socket TUN bridge?
+LocSim already owns one iOS `NEPacketTunnelProvider` to reflect a small local packet flow used by its DVT location-simulation connection. The WireGuard engine must not create a competing packet reader. This bridge lets the Swift provider remain the sole owner of `NEPacketTunnelFlow` while WireGuard Go uses a custom TUN device over a connected Unix datagram socketpair.
 
-LocSim's existing provider reads packets from NEPacketTunnelFlow and reflects a small, special IPv4 TCP flow to Apple's developer services. WireGuard also needs to read and write IP packets. Running two independent readers against the same Network Extension packet-flow boundary would create competing packet ownership and could break location simulation.
+## Packet path
 
-The prototype gives packet ownership to Swift:
+1. Swift creates an AF_UNIX `SOCK_DGRAM` socketpair.
+2. The Swift endpoint stays nonblocking and is managed by dispatch read/write sources.
+3. The Go bridge duplicates the other endpoint and exposes it as WireGuard Go's `tun.Device`.
+4. The provider reads each packet once from `NEPacketTunnelFlow` and applies `TunnelPacketRoutingPolicy`.
+5. Valid LocSim packets for the reserved peer are reflected locally. Unexpected packets to that peer are dropped.
+6. Packets matching WireGuard AllowedIPs are sent through the socketpair to WireGuard Go.
+7. Decrypted inbound packets return over the socketpair and are written through `packetFlow.writePackets`.
 
-1. The Swift packet-tunnel provider remains the only reader of packetFlow.
-2. Swift sends packets selected by the LocSim routing policy to a connected AF_UNIX SOCK_DGRAM socketpair.
-3. packetflowtun.Device adapts the Go side of the socketpair to WireGuard Go's tun.Device interface.
-4. WireGuard Go reads outbound IP packets from that device and writes decrypted inbound IP packets back to it.
-5. Swift receives returned packets from the other socketpair endpoint and writes them through packetFlow.writePackets.
-6. Valid LocSim loopback packets bypass this socketpair and continue to use the existing reflection behavior.
+This design keeps one provider and one packet-flow owner.
 
-Datagram sockets preserve packet boundaries. The Go adapter duplicates the descriptor it receives, so Swift remains responsible for closing its original descriptor.
+## Files
 
-## What is implemented here
+- `internal/packetflowtun/device.go`: validates a connected Unix datagram socket, duplicates its descriptor, preserves packet boundaries/offsets and handles shutdown.
+- `cmd/bridge/main.go`: C ABI for start, stop, network rebind/keepalive, UAPI updates and sanitized non-secret errors.
+- `patches/goruntime-boottime-over-monotonic.diff`: upstream Darwin runtime adjustment to use continuous time across device sleep.
+- `Makefile`: host C archive and unsigned iOS arm64 C archive build.
+- `.github/workflows/wireguard-bridge.yml`: Go tests/vet/host archive and macOS iOS archive CI.
 
-- A Go module pinned to WireGuard Go commit 1e2c3e5a3c14 (module version v0.0.0-20230209153558-1e2c3e5a3c14).
-- internal/packetflowtun: a custom Go TUN device backed by a connected Unix datagram socket.
-- Validation for socket type, local address family, connection state and MTU.
-- Packet read/write methods that preserve datagram boundaries and honor WireGuard's buffer offsets.
-- Shutdown handling that closes the read descriptor and event stream.
-- A small C ABI in cmd/bridge to start and stop the WireGuard Go device and report non-secret errors.
-- A Makefile for Linux/macOS host checks and an iOS arm64 C archive build.
+Swift integration is in `LocSimTunnel/WireGuardPacketBridge.swift` and `LocSimTunnel/PacketTunnelProvider.swift`. The XcodeGen project invokes `make build-ios` for the tunnel target and links the generated static archive.
 
 ## C ABI
 
-The generated header is produced by go build -buildmode=c-archive.
+The generated header is produced by `go build -buildmode=c-archive`.
 
 | Function | Purpose |
 | --- | --- |
-| locsimWGStart(settings, settingsLength, socketFD, mtu) | Start WireGuard using a bounded WireGuard UAPI byte string and one endpoint of a connected Unix datagram socketpair. Returns a positive handle or a negative error code. |
-| locsimWGStop(handle) | Stop and release that WireGuard instance. |
-| locsimWGBumpSockets(handle) | Rebind the WireGuard UDP sockets after an iOS network-path change and send keepalives using existing keys. |
-| locsimWGSetConfiguration(handle, settings, settingsLength) | Apply a bounded UAPI update to a running instance. The update is not transactional if the parser rejects a partially applied update. |
-| locsimWGCopyLastError() | Return a newly allocated C string containing the last non-secret error. |
-| locsimWGFreeString(value) | Free a string returned by locsimWGCopyLastError. |
+| `locsimWGStart(settings, settingsLength, socketFD, mtu)` | Starts WireGuard using bounded WireGuard UAPI text and one endpoint of a connected Unix datagram socketpair. Returns a positive handle or a negative error code. |
+| `locsimWGStop(handle)` | Stops and releases the engine instance. |
+| `locsimWGBumpSockets(handle)` | Rebinds UDP sockets after a network-path change and sends keepalives. |
+| `locsimWGSetConfiguration(handle, settings, settingsLength)` | Applies a UAPI update. This operation is not transactional if the UAPI parser partially applies a rejected update; profile replacement currently saves a new Keychain-backed configuration and restarts the tunnel instead. |
+| `locsimWGCopyLastError()` | Returns a newly allocated C string with sanitized, non-secret error text. |
+| `locsimWGFreeString(value)` | Releases a string returned by `locsimWGCopyLastError`. |
 
-The settings argument is WireGuard's UAPI text, **not** a raw .conf file. Its explicit length is limited to 64 KiB and embedded NUL bytes are rejected. It contains private-key material in memory. Never log it, write it to disk, put it into GitHub, include it in diagnostics, or paste it into Copilot/chat. The bridge intentionally discards WireGuard's internal logs and sanitizes errors from UAPI parsing so configuration values are not echoed back.
-
-The Swift caller must create and manage the socketpair, route packets, set Network Extension settings, handle DNS and MTU consistently, and call stop during provider shutdown. Those Swift integration steps are not implemented yet.
+The UAPI argument is not a raw `.conf` file. Its explicit length is limited to 64 KiB and embedded NUL bytes are rejected. It contains private-key material in memory. Do not log it, persist it outside the shared Keychain, commit it, add it to diagnostics, or paste it into chat/Copilot. The Go logger is discarded and configuration parser errors are sanitized.
 
 ## Build and test
 
-On a machine with Go 1.23 or later:
+On a machine with Go 1.23.12:
 
 ~~~sh
 cd WireGuardBridge
+gofmt -w .
 go test -race ./...
 go vet ./...
+make build-host
 ~~~
 
-On macOS with Xcode command-line tools and Go installed:
+On macOS with Xcode command-line tools and the iOS SDK:
 
 ~~~sh
 cd WireGuardBridge
 make build-ios
 ~~~
 
-This creates:
+This produces:
 
-- out/liblocsim-wg-bridge-ios.a
-- out/liblocsim-wg-bridge-ios.h
+- `out/liblocsim-wg-bridge-ios.a`
+- `out/liblocsim-wg-bridge-ios.h`
 
-The iOS build copies the Go toolchain into a private build directory and applies the upstream WireGuard Apple runtime patch that uses continuous time on Darwin. That matters for timers across device sleep. The copied toolchain is not committed.
+The iOS build copies the Go toolchain into a private build directory and applies the Darwin continuous-time patch. The copied toolchain and build output are not committed.
 
-The GitHub workflow runs Linux Go tests/vet and attempts an unsigned iOS arm64 C-archive build on a macOS runner. Producing this archive does not sign the LocSim app or grant Apple's Network Extension entitlement.
+The main LocSim XcodeGen project calls this Makefile automatically in the packet-tunnel target. GitHub Actions also runs the iOS archive job on a hosted macOS runner.
 
-## Important limitations
+## Verification and limitations
 
-- This is not yet integrated into project.yml or PacketTunnelProvider.swift.
-- The current provider still uses the local-only routing policy with an empty WireGuard AllowedIPs list.
-- This prototype does not create NEPacketTunnelNetworkSettings, install routes or DNS, parse user WireGuard configuration, create a socketpair from Swift, or dispatch packets from NEPacketTunnelFlow.
-- The C ABI exposes a rebind operation for a Swift network-path monitor, but no Swift network-change monitor calls it yet.
-- The Go socket bridge is not a complete proof of correct packet scheduling/backpressure under real mobile traffic. Those tests are still required.
-- No physical-iPhone test has been performed.
+The current branch has passed:
 
-Do not enable this in the working LocSim app until the bridge builds, its packet-flow dispatcher is implemented and tested, and the whole extension passes signed device testing.
+- Full Swift package tests: **120 tests, 0 failures**.
+- Go formatting, race-enabled tests, `go vet` and host C archive.
+- Unsigned iOS arm64 Go C archive and generated header.
+- Full Xcode build/link of the LocSim app and packet-tunnel extension.
+- Xcode bundle checks for packet-tunnel/widget extension IDs, privacy manifests and localized resources.
 
-## Source and licenses
+These are source, unit-test, static-link and bundle-structure results. They do not prove that Apple has provisioned the Network Extension entitlement, that the modified app can be installed on an iPhone, that a real WireGuard handshake completes, or that LocSim GPS simulation remains stable under live VPN traffic.
 
-The WireGuard Go engine is imported from the official WireGuard Go module and is distributed under its upstream MIT license. The Darwin continuous-time patch is copied from the official WireGuard Apple integration under MIT terms.
+Before day-to-day use, perform signed physical-device tests for the real WireGuard endpoint, bidirectional traffic, DNS, IPv4/IPv6, MTU, full/split tunnel routes, LocSim pairing/DVT/location updates, background/resume, network changes, stop/restart and sustained packet load.
 
-- WireGuard Apple integration: https://github.com/WireGuard/wireguard-apple
-- WireGuard Go: https://github.com/WireGuard/wireguard-go
+The Go bridge itself does not contain a VPN endpoint or account. A valid profile for a reachable WireGuard server/provider is required. No private keys, pairing files, signing certificates or profiles are included in the repository.
+
+## Upstream code and license
+
+- WireGuard Go module is pinned to commit `1e2c3e5a3c14` and is licensed under MIT.
+- The Darwin runtime patch is derived from the WireGuard Apple integration (MIT).
+- The Go support modules are pinned in `go.mod`; their BSD/MIT notices are recorded in `THIRD_PARTY_LICENSES.md`.
+
+Upstream references:
+
+- https://github.com/WireGuard/wireguard-go
+- https://github.com/WireGuard/wireguard-apple
