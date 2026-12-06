@@ -130,7 +130,7 @@ final class WireGuardProfileTests: XCTestCase {
 
         [Peer]
         PublicKey = \(keyC)
-        Endpoint = 2001:db8::20:51820
+        Endpoint = [2001:db8::20]:51820
         AllowedIPs = 2001:db8:3::/64
         """)
         XCTAssertEqual(profile.peerCount, 2)
@@ -167,11 +167,11 @@ final class WireGuardProfileTests: XCTestCase {
         [Interface]
         PrivateKey = \(keyA)
         Address = 10.0.0.2/32
+        [Interface]
+        PrivateKey = \(keyC)
+        Address = 10.0.0.3/32
         [Peer]
         PublicKey = \(keyB)
-        AllowedIPs = 0.0.0.0/0
-        [Peer]
-        PublicKey = \(keyC)
         AllowedIPs = 0.0.0.0/0
         """))
     }
