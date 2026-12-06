@@ -156,26 +156,15 @@ LocSim ──TCP──▶ 10.7.0.1:<port> ──LocSimTunnel──▶ remotepair
 
 ## Troubleshooting
 
-Errors show a code in the status line, for example LS-202. Tap it for details and
-*Copy Details* for a support request; the technical log is under *Settings > Log*.
-All codes and what to do are on the [support page](site/public/support/).
+This fork is not yet a signed, installable iPhone release, so the original app's in-app error-reporting flow should not be treated as available here. For source, build, workflow or Project Lab problems, open an issue in [our repository](https://github.com/MONEYMAN0009/locsim-modified-/issues). Include the branch, commit SHA and non-sensitive error details.
 
-Questions and ideas go to [Discussions](https://github.com/MONEYMAN0009/locsim-modified-/discussions),
-in any language. Bugs go to [Issues](https://github.com/MONEYMAN0009/locsim-modified-/issues).
+Do not attach WireGuard `.conf` files, private keys, pairing files, device identifiers, Apple certificates or provisioning profiles to an issue or discussion.
 
-## Privacy
+## Privacy and secrets
 
-No account, no analytics, no ads. The pairing file, favorites and recent locations stay
-on the device, and the local tunnel sends nothing off it. Location fixes are only
-compared with the simulated location and never stored. For the widgets, the app writes
-the simulated place and the favorites (name and coordinate) into its App Group container
-on the device, so a widget can list the most used ones or the ones chosen for it. How
-often each favorite was used is counted on the device only. Only with iCloud Sync turned
-on are the favorites also kept in the user's iCloud, for their other devices; LocSim
-runs no server. Notifications are made on the device. LocSim only talks to Apple Maps
-for map tiles, search and routes on roads, to GitHub when the Developer Disk Image has
-to be downloaded, and to Apple's signing server when it is installed. Details:
-[privacy policy](site/public/privacy/).
+The browser Project Lab evaluates its sample routing inputs locally and does not send them to a project API. The website's current privacy note is in [site/public/privacy/](site/public/privacy/).
+
+The app privacy behavior described by the original LocSim source is inherited reference material, not a substitute for reviewing this fork's changes before release. The custom app has not been signed or released yet. Treat pairing files, WireGuard profiles, private keys, preshared keys, certificates and provisioning profiles as secrets. Do not share them or commit them to this repository.
 
 ## Building
 
