@@ -63,6 +63,7 @@ public struct WireGuardProfile {
 
     /// Parses one WireGuard .conf file without logging or echoing key material.
     public static func parse(_ text: String) throws -> WireGuardProfile {
+        guard text.utf8.count <= 64 * 1024 else { throw ProfileError.invalidValue("Profile size") }
         enum Section {
             case none
             case interface
@@ -228,7 +229,9 @@ public struct WireGuardProfile {
                 lines.append("persistent_keepalive_interval=\(keepalive)")
             }
         }
-        return lines.joined(separator: "\n") + "\n\n"
+        let result = lines.joined(separator: "\n") + "\n\n"
+        guard result.utf8.count <= 64 * 1024 else { throw ProfileError.invalidValue("Profile size") }
+        return result
     }
 
     /// Checks whether a string is an IPv4 or IPv6 literal.
