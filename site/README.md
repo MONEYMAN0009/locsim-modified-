@@ -19,7 +19,10 @@ are zone settings in the Cloudflare dashboard, not in this folder.
 Pages are plain HTML in `public/` (English at `/`, German, French, Spanish, Italian, Brazilian Portuguese and Dutch at `/de/`, `/fr/`, `/es/`, `/it/`, `/pt/` and `/nl/`). Security
 headers are set in `public/_headers`; the site loads no external resources. The
 theme switch (auto, light, dark) is `public/theme.js` and stores the choice in the
-browser only. The sky and phone images in `public/img/` come from
+browser only. The offline-ready LocSim Playground PWA lives in `public/playground/`. It includes a
+packet-routing simulator, a native iOS IKEv2 coexistence test guide, and a Windows WireGuard
+hotspot fallback. It caches the simulator shell and guides for offline use. It does not install
+a native VPN client, modify system networking, or change device GPS. The sky and phone images in `public/img/` come from
 `design/mockups/render.py --web-assets`.
 
 ## App link
