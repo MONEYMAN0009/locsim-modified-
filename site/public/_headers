@@ -6,6 +6,9 @@
   Permissions-Policy: geolocation=(), camera=(), microphone=()
   Cross-Origin-Opener-Policy: same-origin
 
+/playground/sw.js
+  Cache-Control: no-cache
+
 /*.svg
   Cache-Control: public, max-age=86400
 
