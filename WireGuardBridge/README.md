@@ -37,6 +37,8 @@ The generated header is produced by go build -buildmode=c-archive.
 | --- | --- |
 | locsimWGStart(settings, socketFD, mtu) | Start WireGuard using a WireGuard UAPI settings string and one endpoint of a connected Unix datagram socketpair. Returns a positive handle or a negative error code. |
 | locsimWGStop(handle) | Stop and release that WireGuard instance. |
+| locsimWGBumpSockets(handle) | Rebind the WireGuard UDP sockets after an iOS network-path change and send keepalives using existing keys. |
+| locsimWGSetConfiguration(handle, settings) | Apply a replacement UAPI configuration to a running instance. |
 | locsimWGCopyLastError() | Return a newly allocated C string containing the last non-secret error. |
 | locsimWGFreeString(value) | Free a string returned by locsimWGCopyLastError. |
 
@@ -75,7 +77,7 @@ The GitHub workflow runs Linux Go tests/vet and attempts an unsigned iOS arm64 C
 - This is not yet integrated into project.yml or PacketTunnelProvider.swift.
 - The current provider still uses the local-only routing policy with an empty WireGuard AllowedIPs list.
 - This prototype does not create NEPacketTunnelNetworkSettings, install routes or DNS, parse user WireGuard configuration, create a socketpair from Swift, or dispatch packets from NEPacketTunnelFlow.
-- It does not yet implement network-change notifications/rebinding from Swift.
+- The C ABI exposes a rebind operation for a Swift network-path monitor, but no Swift network-change monitor calls it yet.
 - The Go socket bridge is not a complete proof of correct packet scheduling/backpressure under real mobile traffic. Those tests are still required.
 - No physical-iPhone test has been performed.
 
