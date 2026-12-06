@@ -1,12 +1,9 @@
 GO ?= go
 IPHONEOS_DEPLOYMENT_TARGET ?= 17.4
-SDKROOT ?= $(shell xcrun --sdk iphoneos --show-sdk-path)
-IOS_CC ?= $(shell xcrun --sdk iphoneos --find clang)
 OUT_DIR ?= $(CURDIR)/out
 BUILD_DIR ?= $(CURDIR)/.build
 GOROOT_COPY := $(BUILD_DIR)/goroot
 REAL_GOROOT := $(shell $(GO) env GOROOT 2>/dev/null)
-CFLAGS_PREFIX := -isysroot $(SDKROOT) -arch arm64 -miphoneos-version-min=$(IPHONEOS_DEPLOYMENT_TARGET)
 
 .PHONY: test vet build-host build-ios clean
 
@@ -28,10 +25,12 @@ $(GOROOT_COPY)/.prepared: patches/goruntime-boottime-over-monotonic.diff
 	touch "$@"
 
 build-ios: $(GOROOT_COPY)/.prepared
-	@mkdir -p "$(OUT_DIR)"
+	@SDKROOT="$$(xcrun --sdk iphoneos --show-sdk-path)" ; \
+	IOS_CC="$$(xcrun --sdk iphoneos --find clang)" ; \
+	test -n "$$SDKROOT" && test -n "$$IOS_CC" || (echo "Xcode iOS SDK and clang are required for build-ios"; exit 1) ; \
+	CFLAGS_PREFIX="-isysroot $$SDKROOT -arch arm64 -miphoneos-version-min=$(IPHONEOS_DEPLOYMENT_TARGET)" ; \
 	GOROOT="$(GOROOT_COPY)" GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
-		CC="$(IOS_CC)" \
-		CGO_CFLAGS="$(CFLAGS_PREFIX)" CGO_LDFLAGS="$(CFLAGS_PREFIX)" \
+		CC="$$IOS_CC" CGO_CFLAGS="$$CFLAGS_PREFIX" CGO_LDFLAGS="$$CFLAGS_PREFIX" \
 		"$(REAL_GOROOT)/bin/go" build -trimpath -ldflags=-w \
 		-buildmode=c-archive -o "$(OUT_DIR)/liblocsim-wg-bridge-ios.a" ./cmd/bridge
 
