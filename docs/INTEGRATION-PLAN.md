@@ -47,7 +47,7 @@ Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
 - Drops unexpected traffic to the reserved LocSim peer so it is not leaked to a WireGuard peer.
 - Sends other packets to the WireGuard path only when they match an allowed prefix; otherwise drops them.
 
-**Test result:** the new routing helper and its nine tests passed in an isolated Linux Swift package using the same LocSim core helper implementations (9 passed, 0 failed). This does not count as a run of the repository's complete core test suite. The helper is not yet connected to the packet-tunnel provider.
+**Test result:** the new routing helper and its ten tests passed in an isolated Linux Swift package using the same LocSim core helper implementations (10 passed, 0 failed). This does not count as a run of the repository's complete core test suite. The helper is connected to the packet-tunnel provider in local-only mode, with WireGuard forwarding disabled.
 
 ## Remaining phases
 
@@ -69,6 +69,8 @@ Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
 **Status:** testable core decision component added and wired into the provider with WireGuard forwarding disabled until a real engine is present.
 
 ### Phase 2 — WireGuard engine feasibility
+
+An isolated experimental branch now contains a custom Go socket-TUN bridge prototype. It adapts one endpoint of a connected Unix datagram socketpair to WireGuard Go's `tun.Device` interface, exposes a small C ABI for start/stop/configuration/rebind, and includes tests plus a macOS iOS-archive CI job. The experiment is not connected to LocSim's provider and is not yet validated by completed CI or device testing. See the separate draft PR for review.
 
 The official WireGuard for Apple `WireGuardAdapter` applies its own network settings and starts the Go backend against the packet-tunnel utun descriptor. The current LocSim provider also reads from that packet-flow boundary. Simply adding the adapter beside the existing packet reader is therefore not a safe integration.
 
