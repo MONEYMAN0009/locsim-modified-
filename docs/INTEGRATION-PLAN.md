@@ -57,7 +57,7 @@ Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
 - Run the existing pull-request CI, including the unsigned iOS build and bundle checks.
 - Record any pre-existing test or build failures separately from new changes.
 
-**Status:** the complete core suite passed on GitHub Actions: 112 tests, 0 failures. Setup-script and translation checks also passed. The unsigned iOS app build/bundle job is still running; its result is not yet confirmed.
+**Status:** the complete core suite passed on GitHub Actions: 112 tests, 0 failures. Setup-script and translation checks also passed. The unsigned iOS app build and bundle checks also passed in GitHub Actions with Xcode 27.2. The app, packet-tunnel extension and widgets extension built successfully; the expected extension point identifiers, privacy manifests and localized resources were present. This was an unsigned build, not a signed installation or on-device runtime test.
 
 ### Phase 1 — Routing seam
 
