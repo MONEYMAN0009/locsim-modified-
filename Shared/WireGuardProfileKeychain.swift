@@ -5,10 +5,10 @@ import Security
 /// The raw WireGuard UAPI configuration contains private keys and is never persisted in
 /// NETunnelProviderProtocol.providerConfiguration or ordinary app preferences.
 enum WireGuardProfileKeychain {
-    private static let appGroupID = "group.com.rockykln.locsim"
+    private static let appGroupID = "group.com.moneyman0009.locsim"
 
     private static var service: String {
-        var identifier = Bundle.main.bundleIdentifier ?? "com.rockykln.locsim"
+        var identifier = Bundle.main.bundleIdentifier ?? "com.moneyman0009.locsim"
         if identifier.hasSuffix(".tunnel") {
             identifier.removeLast(".tunnel".count)
         }
