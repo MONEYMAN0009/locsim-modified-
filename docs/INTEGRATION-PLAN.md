@@ -1,119 +1,86 @@
-# LocSim + WireGuard integration plan
+# LocSim + WireGuard integration status
 
-**Current status:** the repository now contains a source-level routing policy prototype, 10 focused tests, and a packet-provider change that uses the policy in local-only mode. The app's current local tunnel behavior is preserved; no WireGuard engine has been integrated.
+**Branch:** `experiment/wireguard-socket-tun`  
+**Goal:** keep LocSim GPS simulation and WireGuard VPN connectivity inside one iOS packet-tunnel provider, with one owner of packet I/O.
 
-## Goal
+## Current implementation status
 
-Explore a future version of LocSim in which its existing iOS location-simulation connection and an optional WireGuard internet VPN can operate through **one** iOS Packet Tunnel Provider.
+The combined source implementation is now present on this branch:
 
-The existing LocSim app must continue to work unchanged during this work. Experiments remain isolated from `main`.
+- The existing `PacketTunnelProvider` remains the sole reader of `NEPacketTunnelFlow`.
+- The existing LocSim peer `10.7.0.1/32` remains reserved and is handled before WireGuard AllowedIPs. Valid LocSim packets keep using the original reflection helper; unexpected traffic to that peer is dropped.
+- A Swift socket dispatcher transfers only WireGuard-selected IP packets to the Go engine through an AF_UNIX datagram socketpair. Decrypted packets return through Swift to `packetFlow.writePackets`.
+- The custom Go TUN device adapts that socket to WireGuard Go's `tun.Device` interface.
+- The iOS network settings are assembled from the profile: IPv4/IPv6 interface addresses, AllowedIPs routes, endpoint host-route exclusions, DNS and MTU.
+- A network-path monitor calls the WireGuard socket rebind/keepalive operation after a usable path change.
+- Stop/failure paths stop the Go engine and close the packet socket; a bounded Swift send queue fails closed on overflow.
+- A Settings screen imports a standard WireGuard `.conf` file. The parser validates keys, addresses, routes, DNS, MTU, endpoints and supported directives. Unsupported hooks/directives are rejected rather than ignored.
+- The private WireGuard UAPI configuration is stored in a shared Keychain item. iOS VPN preferences contain only its persistent Keychain reference and non-secret route metadata.
+- The project build compiles the WireGuard Go iOS arm64 archive and links it into the packet-tunnel extension.
 
-## Current architecture
+This is integrated source code, not merely the earlier isolated Go prototype. The feature is still experimental until the extension is signed, installed and exercised on a physical iPhone with a real WireGuard peer.
 
-- The XcodeGen project defines the `LocSim` iOS app, `LocSimTunnel` packet-tunnel extension, `LocSimWidgets` extension, and the `LocSimCore` Swift package.
-- The packet tunnel is currently a narrow local path to the iPhone's own developer services, not a general internet VPN.
-- The app's location-simulation flow uses the pairing/device-link code and Apple's DVT developer services.
-- The repository CI is configured to run core Swift tests and an unsigned iOS build/check. A successful unsigned build does not grant Network Extension entitlements or prove on-device behavior.
-- The README states that installing a device build with Network Extension functionality requires paid Apple Developer membership.
+## Automated verification
 
-Detailed source inventory: [EXISTING-TUNNEL-INVENTORY.md](EXISTING-TUNNEL-INVENTORY.md).
+Latest checked workflow on this branch:
 
-WireGuard integration findings: [WIREGUARD-INTEGRATION-RESEARCH.md](WIREGUARD-INTEGRATION-RESEARCH.md).
+- `swift test --package-path Packages/LocSimCore`: **120 tests passed, 0 failures**.
+- Go bridge CI: formatting, `go test -race ./...`, `go vet ./...`, host C-archive build and unsigned iOS arm64 C-archive build.
+- iOS project CI: Xcode project preparation, full unsigned LocSim app/extension build, warnings check and bundle validation.
+- The bundle check verifies the packet-tunnel and widget extension identifiers, privacy manifests and localized resources.
 
-## Non-negotiable safety rules
+An unsigned build proves source compilation and linking. It does **not** prove Apple's Network Extension entitlement is provisioned, that the app can be installed on an iPhone, or that actual VPN packets/handshakes work on a device.
 
-1. Preserve the existing location simulation, pairing, DVT, and local loopback behavior.
-2. Keep one coordinated packet-tunnel provider and one owner of packet I/O. Do not create two competing providers or two readers on the same tunnel interface.
-3. Keep experiments on dedicated branches; do not commit experiments directly to `main`.
-4. Never commit WireGuard private keys, peer configuration secrets, pairing files, provisioning profiles, certificates, device identifiers, or personal logs.
-5. Never claim that a source build or unsigned artifact proves the extension can be installed or run on an iPhone.
-6. Preserve upstream LocSim and WireGuard license/attribution requirements.
+## Architecture
 
-## Completed work in this branch
+The intended data path is:
 
-### Source inventory
+1. iOS delivers outbound IP packets to the one LocSim packet-tunnel provider.
+2. Swift's routing policy inspects the destination.
+3. A valid packet for LocSim's reserved peer is reflected locally by the existing LocSim logic.
+4. A packet matching WireGuard AllowedIPs is sent over the datagram socket to WireGuard Go.
+5. WireGuard Go encrypts and sends it to the configured peer through its UDP bind.
+6. Decrypted inbound packets are sent back over the socket and written to the same packet flow.
+7. Unmatched packets are not sent to the WireGuard peer. For split-tunnel profiles they follow the ordinary network route outside the tunnel.
 
-- Inspected `PacketTunnelProvider.swift`, `LoopbackTunnel.swift`, `SimulationSession.swift`, `DeviceLink.swift`, and the core tunnel helpers.
-- Documented the current addresses, narrow IPv4 route, packet reflection behavior, heartbeat lifecycle, and DVT location path.
-- Confirmed that the existing provider only reflects matching IPv4 TCP packets to/from its reserved local peer.
+A separate second packet-tunnel extension is not used. Running the stock WireGuard adapter beside the existing LocSim packet reader would create competing packet ownership.
 
-### Pure routing-policy prototype
+## Profile format and constraints
 
-Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
+The importer supports the standard `[Interface]` and `[Peer]` subset used by ordinary WireGuard configuration files, including:
 
-- Supports IPv4 and IPv6 CIDR prefix matching.
-- Reserves the LocSim peer before evaluating WireGuard AllowedIPs.
-- Reflects valid LocSim packets using the existing `LoopbackPacket.reflected` helper.
-- Drops unexpected traffic to the reserved LocSim peer so it is not leaked to a WireGuard peer.
-- Sends other packets to the WireGuard path only when they match an allowed prefix; otherwise drops them.
+- Interface: `PrivateKey`, `Address`, `DNS`, `MTU`, `ListenPort`, `FwMark`.
+- Peer: `PublicKey`, `PresharedKey`, `Endpoint`, `AllowedIPs`, `PersistentKeepalive`.
+- IPv4 and IPv6 CIDR routes, multiple peers, comma-separated address lists and bracketed IPv6 endpoints.
 
-**Test result:** the new routing helper and its ten tests passed in an isolated Linux Swift package using the same LocSim core helper implementations (10 passed, 0 failed). This does not count as a run of the repository's complete core test suite. The helper is connected to the packet-tunnel provider in local-only mode, with WireGuard forwarding disabled.
+It deliberately rejects unsupported settings such as shell hooks rather than silently skipping them. DNS values must be IP literals and each DNS server must be covered by a peer AllowedIPs route because the provider sends configured DNS traffic through the tunnel. IPv6 AllowedIPs routes require an IPv6 interface address. Endpoint hostnames are resolved during import; re-import the profile if the endpoint hostname later changes its address.
 
-## Remaining phases
+A working VPN still needs a valid profile for a real WireGuard server or provider. The repository does not contain a VPN server, free VPN account, endpoint, or private key.
 
-### Phase 0 — Full baseline validation
+## Security and repository hygiene
 
-- Run the complete `swift test --package-path Packages/LocSimCore` suite against the combined PR tree.
-- Run the existing pull-request CI, including the unsigned iOS build and bundle checks.
-- Record any pre-existing test or build failures separately from new changes.
+- Do not commit `.conf` files, private keys, preshared keys, pairing files, certificates, provisioning profiles or device secrets.
+- Do not paste a live profile into GitHub issues, Copilot prompts, logs or chat.
+- The Go bridge discards WireGuard logs and returns sanitized error text.
+- The private UAPI configuration is kept in a shared Keychain item, not in the app's ordinary preferences.
+- The app confirms before adding/replacing the iOS VPN configuration and explains that another active VPN may be displaced.
 
-**Status:** the complete core suite passed on GitHub Actions: 112 tests, 0 failures. Setup-script and translation checks also passed. The unsigned iOS app build and bundle checks also passed in GitHub Actions with Xcode 27.2. The app, packet-tunnel extension and widgets extension built successfully; the expected extension point identifiers, privacy manifests and localized resources were present. This was an unsigned build, not a signed installation or on-device runtime test.
+## Remaining validation / external requirements
 
-### Phase 1 — Routing seam
+The source and unsigned builds are ready for the next validation stage, but these tasks cannot be completed by GitHub CI alone:
 
-- Keep the existing local-loopback implementation as the default.
-- Use the new pure routing policy as a decision component only.
-- Add or refine tests based on full CI feedback.
-- Do not refactor the DVT/pairing path or change provider runtime behavior yet.
+1. A signed app and packet-tunnel extension with Apple's approved Network Extension entitlement and matching provisioning.
+2. Installation on the iPhone and acceptance of the iOS VPN configuration prompt.
+3. Real handshake and bidirectional internet-traffic testing with a valid WireGuard peer.
+4. LocSim regression testing while the VPN is connected: pairing, DVT connection, repeated location updates, background/resume, tunnel stop, network switching, DNS, IPv4/IPv6, MTU and failure recovery.
+5. A measured packet-load/backpressure test on-device.
 
-**Status:** testable core decision component added and wired into the provider with WireGuard forwarding disabled until a real engine is present.
+The project owner currently has a Windows PC, no Mac and no paid Apple Developer membership. CI can build the unsigned app on a hosted Mac runner, but it cannot grant the missing entitlement or verify real iPhone runtime behavior. The working LocSim/TestFlight installation is not modified by this experimental branch.
 
-### Phase 2 — WireGuard engine feasibility
+## Zero-dollar scope
 
-An isolated experimental branch now contains a custom Go socket-TUN bridge prototype. It adapts one endpoint of a connected Unix datagram socketpair to WireGuard Go's `tun.Device` interface, exposes a small C ABI for start/stop/configuration/rebind, and includes tests plus a macOS iOS-archive CI job. The experiment is not connected to LocSim's provider. Its Go 1.23.12 Linux CI passed formatting, race-enabled tests, vet and host C-archive compilation. macOS 15 / Xcode 16.4 also produced an unsigned iOS arm64 C archive and header. These results validate the isolated bridge compile/tests only; they do not prove an installed app, working VPN routing, or iPhone runtime. See the separate draft PR for review.
+The implementation uses the repository's existing open-source code, WireGuard Go, Swift, XcodeGen and GitHub Actions. No paid VPN service, hosted database, backend or subscription is added. A user-supplied WireGuard `.conf` from a reachable server is still required to establish a VPN connection.
 
-The official WireGuard for Apple `WireGuardAdapter` applies its own network settings and starts the Go backend against the packet-tunnel utun descriptor. The current LocSim provider also reads from that packet-flow boundary. Simply adding the adapter beside the existing packet reader is therefore not a safe integration.
+## Next project track
 
-The next prototype must investigate a custom WireGuard Go TUN device or equivalent bridge so a single Swift packet dispatcher can:
-- reflect the reserved LocSim peer packets locally; and
-- deliver only the selected remaining packets to WireGuard.
-
-The official Swift package also requires an external build step for the `wireguard-go-bridge` library; a package declaration alone is not enough. See [WIREGUARD-INTEGRATION-RESEARCH.md](WIREGUARD-INTEGRATION-RESEARCH.md).
-
-**Exit condition:** a separate proof of concept with documented packet I/O, lifecycle, build and licensing behavior, plus automated tests.
-
-### Phase 3 — Combined iOS packet-flow implementation
-
-Only after the isolated engine prototype is sound:
-
-- Make one provider the sole owner of `packetFlow`.
-- Connect the route policy to a custom WireGuard TUN bridge.
-- Specify route precedence, split/full tunnel behavior, DNS, IPv4/IPv6, MTU, fragmentation, packet ordering, backpressure, cancellation, endpoint reachability, reconnect, and failure behavior.
-- Ensure LocSim's local developer-service traffic cannot be sent to the VPN peer.
-- Preserve the heartbeat timeout and cleanup behavior.
-- Add deterministic unit tests and as much platform integration testing as the available environment permits.
-
-**Exit condition:** reviewed implementation, tests, and rollback path before release work.
-
-### Phase 4 — Physical-device validation
-
-- Build and sign with the required Apple Network Extension entitlement and provisioning.
-- Test start/stop, backgrounding, network changes, VPN reconnect, DNS, IPv4/IPv6, and LocSim pairing/location updates.
-- Compare the combined build against the unchanged LocSim baseline.
-
-**Current external blocker:** this project owner has no paid Apple Developer membership or Mac. Free source-level tests and CI compilation cannot provide Apple's entitlement or verify runtime behavior on a physical iPhone. That constraint must be resolved before a custom packet-tunnel build can be installed and validated.
-
-### Phase 5 — Android (separate native track)
-
-Android requires native mock-location and `VpnService` implementations; iOS DVT and Network Extension code cannot be reused as-is. Share protocol-independent models/tests only where useful. This remains a separate track after the iOS architecture is proven.
-
-## Validation available without paid Apple signing
-
-The repository workflow can run shell/PowerShell syntax checks, translation checks, Swift package tests, and an unsigned iOS build plus bundle-structure checks on its configured macOS runner. These checks do not validate iOS entitlement activation, installation, real VPN routing, or runtime behavior on a physical iPhone.
-
-## Next concrete actions
-
-1. Obtain a complete repository CI result for the new core source and tests.
-2. Build an isolated custom-TUN feasibility prototype without changing the existing packet provider.
-3. Automate Go bridge build/linking in the XcodeGen and CI configuration, based on the upstream integration method.
-4. Only after those succeed, connect the packet routing policy to a single packet I/O implementation.
+Android is intentionally separate. It requires native Android mock-location support and `VpnService`; the iOS DVT and Network Extension code cannot be reused directly.
