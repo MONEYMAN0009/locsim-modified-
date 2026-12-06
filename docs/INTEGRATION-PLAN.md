@@ -70,7 +70,7 @@ Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
 
 ### Phase 2 — WireGuard engine feasibility
 
-An isolated experimental branch now contains a custom Go socket-TUN bridge prototype. It adapts one endpoint of a connected Unix datagram socketpair to WireGuard Go's `tun.Device` interface, exposes a small C ABI for start/stop/configuration/rebind, and includes tests plus a macOS iOS-archive CI job. The experiment is not connected to LocSim's provider and is not yet validated by completed CI or device testing. See the separate draft PR for review.
+An isolated experimental branch now contains a custom Go socket-TUN bridge prototype. It adapts one endpoint of a connected Unix datagram socketpair to WireGuard Go's `tun.Device` interface, exposes a small C ABI for start/stop/configuration/rebind, and includes tests plus a macOS iOS-archive CI job. The experiment is not connected to LocSim's provider. Its Go 1.23.12 Linux CI passed formatting, race-enabled tests, vet and host C-archive compilation. macOS 15 / Xcode 16.4 also produced an unsigned iOS arm64 C archive and header. These results validate the isolated bridge compile/tests only; they do not prove an installed app, working VPN routing, or iPhone runtime. See the separate draft PR for review.
 
 The official WireGuard for Apple `WireGuardAdapter` applies its own network settings and starts the Go backend against the packet-tunnel utun descriptor. The current LocSim provider also reads from that packet-flow boundary. Simply adding the adapter beside the existing packet reader is therefore not a safe integration.
 
