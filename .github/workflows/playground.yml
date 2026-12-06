@@ -1,0 +1,53 @@
+name: Playground
+
+on:
+  push:
+    branches: [experiment/playground-pwa]
+    paths:
+      - 'site/public/playground/**'
+      - 'site/tests/**'
+      - '.github/workflows/playground.yml'
+  pull_request:
+    paths:
+      - 'site/public/playground/**'
+      - 'site/tests/**'
+      - '.github/workflows/playground.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-simulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check site/public/playground/playground.mjs && node --check site/public/playground/sw.js
+      - name: Test packet routing scenarios
+        run: node --test site/tests/playground.test.mjs
+      - name: Validate PWA manifest and shell files
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("site/public/playground")
+          manifest = json.loads((root / "manifest.webmanifest").read_text())
+          assert manifest["start_url"] == "/playground/"
+          assert manifest["scope"] == "/playground/"
+          assert any("192x192" in icon.get("sizes", "") for icon in manifest["icons"])
+          assert any("512x512" in icon.get("sizes", "") for icon in manifest["icons"])
+          for path in ("index.html", "playground.css", "playground.mjs", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "windows-gateway/index.html", "ios-personal-vpn/index.html"):
+              assert (root / path).is_file(), f"Missing PWA asset: {path}"
+          sw = (root / "sw.js").read_text()
+          assert 'cache.put(event.request, response.clone())' in sw
+          assert 'cache.put("./index.html", copy)' not in sw
+          headers = Path("site/public/_headers").read_text()
+          assert "/playground/sw.js" in headers and "Cache-Control: no-cache" in headers
+          print("PWA manifest, offline navigation cache and shell files look complete")
+          PY

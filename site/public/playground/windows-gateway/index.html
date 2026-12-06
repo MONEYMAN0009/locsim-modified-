@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Windows VPN Hotspot Test — LocSim Playground</title>
+<meta name="description" content="Experimental no-cost guide for sharing a WireGuard VPN from Windows to an iPhone hotspot.">
+<link rel="canonical" href="https://locsim.rockykln.com/playground/windows-gateway/">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/playground/playground.css">
+<script src="/theme.js"></script>
+</head>
+<body class="playground-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap"><a class="brand" href="/" aria-label="LocSim home"><img src="/brand-light.svg" alt="" width="34" height="32"><span>LocSim</span></a><nav class="site-nav" aria-label="Main navigation"><a href="/playground/">Playground</a><a href="/setup/">Setup</a><a href="/support/">Support</a><button class="theme-toggle" type="button" hidden data-labels="{&quot;title&quot;:&quot;Theme&quot;,&quot;auto&quot;:&quot;Auto&quot;,&quot;light&quot;:&quot;Light&quot;,&quot;dark&quot;:&quot;Dark&quot;}"><svg class="i-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="currentColor"/></svg></button></nav></header>
+<main id="main" class="wrap pg-main">
+<section class="pg-hero"><p class="eyebrow">Experimental · Windows 10/11 · $0 route to investigate</p><h1>Share a Windows VPN hotspot with your iPhone.</h1><p class="lead">The idea is to run WireGuard on your PC, share the WireGuard virtual adapter to a Windows Wi‑Fi hotspot, and connect the iPhone to that hotspot. LocSim can then keep using its own local tunnel while internet traffic is routed by the PC.</p><p class="pg-caution"><strong>Important:</strong> This is a candidate workaround, not a confirmed fix. We cannot test your Windows network adapters from here. Proton's own VPN-sharing guide describes a different supported setup (OpenVPN through its app and a paid plan); this guide investigates standard WireGuard for Windows plus Windows ICS using your own free profile. It is not an official Proton support path.</p></section>
+
+<section class="pg-section"><p class="eyebrow">Before you start</p><h2>What you need</h2><ul>
+<li>Your Windows 10 or 11 PC with an internet connection and Wi‑Fi adapter that supports Mobile Hotspot.</li>
+<li>Your iPhone with the working LocSim TestFlight app already installed and set up.</li>
+<li>A personal WireGuard configuration file from a provider account you are permitted to use. Proton documents generating WireGuard configuration files and importing them into a third-party WireGuard client; free-plan options are limited.</li>
+<li>Administrator access to Windows network adapter settings.</li>
+</ul><p>Never send your <code>.conf</code> file, private key, preshared key, or hotspot password to us or upload them to GitHub.</p></section>
+
+<section class="pg-section"><p class="eyebrow">Step 1</p><h2>Get your own WireGuard profile</h2><ol>
+<li>Sign in to your provider account and find its WireGuard configuration download page.</li>
+<li>For Proton, open <a href="https://account.protonvpn.com/downloads">account.protonvpn.com/downloads</a>, choose the WireGuard configuration option, create a profile and download the <code>.conf</code> file.</li>
+<li>Keep the downloaded file private. It contains VPN key material.</li>
+<li>Install the official <a href="https://www.wireguard.com/install/">WireGuard for Windows</a> client.</li>
+<li>Open WireGuard and choose <strong>Import Tunnel(s) from File</strong>. Select your <code>.conf</code> and activate it.</li>
+<li>On the PC, open the provider's IP checker and confirm that the PC's public IP changes to the VPN endpoint.</li>
+</ol><p class="pg-small">Proton's instructions document importing a generated <code>.conf</code> file into the official WireGuard Windows client. A free plan only exposes the VPN Accelerator option when generating the configuration.</p></section>
+
+<section class="pg-section"><p class="eyebrow">Step 2</p><h2>Start the Windows hotspot</h2><ol>
+<li>On Windows, open <strong>Settings → Network &amp; internet → Mobile hotspot</strong>.</li>
+<li>Under <strong>Share my internet connection from</strong>, choose the currently active internet connection for the moment. Choose <strong>Share over → Wi‑Fi</strong>.</li>
+<li>Open <strong>Properties → Edit</strong> and set a temporary network name and strong password you can recognize.</li>
+<li>Turn <strong>Mobile hotspot</strong> on.</li>
+</ol><p class="pg-small">Microsoft documents Windows Mobile Hotspot as a way to share Wi‑Fi, Ethernet or cellular internet over Wi‑Fi or Bluetooth. We will now check whether this PC allows the WireGuard virtual interface to be the shared source.</p></section>
+
+<section class="pg-section"><p class="eyebrow">Step 3</p><h2>Try sharing from the WireGuard adapter</h2><ol>
+<li>Leave your WireGuard tunnel connected.</li>
+<li>Press <kbd>Windows + R</kbd>, type <code>ncpa.cpl</code>, and press Enter. This opens Network Connections.</li>
+<li>Find the virtual adapter created for the active WireGuard tunnel. It is usually named after the tunnel or shown as a WireGuard/Wintun adapter. Do not select your physical Ethernet or home Wi‑Fi adapter.</li>
+<li>Right-click that WireGuard adapter → <strong>Properties → Sharing</strong>.</li>
+<li>Check <strong>Allow other network users to connect through this computer's Internet connection</strong>.</li>
+<li>In <strong>Home networking connection</strong>, select the Microsoft Wi‑Fi Direct / mobile hotspot adapter (often shown as <code>Local Area Connection*</code> with a number).</li>
+<li>Choose OK. If Windows does not show a hotspot adapter, do not guess. Turn the hotspot off and on and reopen the adapter list.</li>
+</ol><p class="pg-caution">If the Sharing tab is missing, the WireGuard adapter is unavailable, Windows will not allow it as the shared source, or the internet stops working on the PC, stop here and undo the Sharing checkbox. Do not run random registry files or third-party VPN-sharing executables.</p></section>
+
+<section class="pg-section"><p class="eyebrow">Step 4</p><h2>Connect the iPhone and validate the route</h2><ol>
+<li>On the iPhone, open <strong>Settings → Wi‑Fi</strong> and connect to the hotspot name you created on Windows.</li>
+<li>Open Safari and check the public IP using <a href="https://protonvpn.com/what-is-my-ip-address">Proton's IP checker</a>. Compare it with the PC's VPN IP. They should show the same VPN exit location or address.</li>
+<li>Run a DNS leak check such as <a href="https://dnsleaktest.com/">DNSLeakTest</a>. Do not assume an IP match alone proves DNS and IPv6 are protected.</li>
+<li>Open the existing LocSim TestFlight app and start a location simulation using your usual setup.</li>
+<li>Check that LocSim continues updating the simulated location while the iPhone remains on the Windows hotspot. Check the public IP again.</li>
+<li>Turn off the Windows VPN and verify that the iPhone's public IP returns to the normal connection. Then turn WireGuard back on and verify the VPN path returns.</li>
+</ol><p class="pg-small">For a full-tunnel check, your profile should route both IPv4 and IPv6 (commonly <code>0.0.0.0/0</code> and <code>::/0</code>). If IPv6 is not routed by your profile or Windows gateway, treat the result as incomplete and do not claim leak protection.</p></section>
+
+<section class="pg-section"><p class="eyebrow">Step 5</p><h2>Undo the test cleanly</h2><ol>
+<li>On Windows, open <code>ncpa.cpl</code>, open WireGuard adapter Properties → Sharing, and uncheck internet connection sharing.</li>
+<li>Turn off Windows Mobile Hotspot.</li>
+<li>Disconnect the WireGuard tunnel.</li>
+<li>Reconnect the iPhone to your normal Wi‑Fi network.</li>
+<li>Confirm the PC and iPhone both have normal internet access again.</li>
+</ol></section>
+
+<section class="pg-section"><p class="eyebrow">What this validates — and what it doesn't</p><h2>Keep the results honest</h2>
+<div class="pg-status-grid">
+<div><span class="pg-status-dot pass"></span><strong>Possible to test</strong><p>LocSim GPS simulation and an external VPN gateway working at the same time on the same iPhone.</p></div>
+<div><span class="pg-status-dot pass"></span><strong>Possible to verify</strong><p>Public IP, DNS, IPv6 behavior and internet access through the PC gateway.</p></div>
+<div><span class="pg-status-dot pending"></span><strong>Not validated here</strong><p>That the modified iOS WireGuard packet bridge runs on a physical iPhone.</p></div>
+<div><span class="pg-status-dot pending"></span><strong>Not equivalent</strong><p>This does not make WireGuard run inside the iPhone's LocSim Network Extension. The VPN engine runs on Windows.</p></div>
+</div>
+<p>Apple still requires the Network Extensions entitlement for our own <code>NEPacketTunnelProvider</code>. This gateway approach avoids adding a second iOS VPN; it does not bypass or grant Apple's entitlement.</p>
+</section>
+</main>
+<footer class="site-footer wrap"><p class="footer-note">Experimental networking instructions. Do not use an untrusted hotspot or share a VPN profile with anyone.</p><nav><a href="/playground/">Playground</a><a href="/">Home</a><a href="/privacy/">Privacy</a></nav></footer>
+</body>
+</html>
