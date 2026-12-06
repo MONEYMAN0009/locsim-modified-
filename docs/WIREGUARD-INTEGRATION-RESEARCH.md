@@ -56,7 +56,7 @@ Tests cover LocSim precedence over a VPN default route, reserved-peer leakage pr
 
 **Validation performed:** the new routing source and its nine tests were compiled and run successfully in a temporary minimal Linux Swift package using the same `LoopbackPacket` and `TunnelAddress` helper implementations. Result: 9 tests passed, 0 failures. This is an isolated compile/test of the new helper; it is not a successful run of the entire repository's `swift test --package-path Packages/LocSimCore` suite.
 
-The new routing policy is not yet called by `PacketTunnelProvider`. It is a tested decision component only. It does not start WireGuard, create a VPN, or change the currently working LocSim tunnel.
+The new routing policy is now called by `PacketTunnelProvider` in local-only mode with an empty WireGuard AllowedIPs list. In that mode, the existing LocSim peer packet is reflected through the same core helper, while all other packets remain dropped. The packet route settings and heartbeat lifecycle are unchanged. No WireGuard engine is started, no ordinary internet packets are forwarded, and this does not add a VPN feature yet.
 
 ## Work required before connecting this helper to the app
 
