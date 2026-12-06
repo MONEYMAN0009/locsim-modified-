@@ -39,7 +39,7 @@
   <p class="eyebrow">Provider candidate</p><h2>hide.me native IKEv2 setup</h2>
   <p>hide.me publishes a manual IKEv2 setup guide for iPhone Settings and lists free server locations. Its manual IKEv2 guide does not explicitly state whether manual native setup is available on every free account, so don't upgrade or pay if the free account cannot connect.</p>
   <p><a href="https://hide.me/en/free-vpn">hide.me Free VPN</a> · <a href="https://hide.me/en/help/setup-ios-ikev2/">Official iOS IKEv2 instructions</a> · <a href="https://hide.me/en/help/how-to-change-hide-me-vpn-server-location/">Free server locations</a></p>
-  <p class="pg-caution">Do not use the hide.me app's Connect button for this specific coexistence experiment. The manual native IKEv2 profile in iPhone Settings is the important distinction. The provider page asks for an alternative server address from the member area, Remote ID <code>hide.me</code>, and your hide.me account credentials.</p>
+  <p class="pg-caution">Do not use the hide.me app's Connect button for this specific coexistence experiment. Disconnect Proton VPN or any other app-provided VPN tunnel first. The manual native IKEv2 profile in iPhone Settings is the important distinction. The provider page asks for an alternative server address from the member area, Remote ID <code>hide.me</code>, and your hide.me account credentials.</p>
 </section>
 
 <section class="pg-section">
@@ -56,7 +56,7 @@
   <p class="eyebrow">Step 2</p><h2>Add IKEv2 in iPhone Settings</h2>
   <ol>
     <li>On the iPhone, open <strong>Settings → General → VPN &amp; Device Management → VPN</strong>.</li>
-    <li>Tap <strong>Add VPN Configuration…</strong>.</li>
+    <li>Turn off any active VPN app tunnel first (for example, disconnect Proton VPN). Then tap <strong>Add VPN Configuration…</strong>.</li>
     <li>For Type, choose <strong>IKEv2</strong>.</li>
     <li>Description: <code>hide.me Personal VPN</code>.</li>
     <li>Server: enter the alternative IKEv2 server address shown in your hide.me member area.</li>
