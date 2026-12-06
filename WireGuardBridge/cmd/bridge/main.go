@@ -24,12 +24,14 @@ const (
 )
 
 type runningTunnel struct {
+	mu     sync.Mutex
 	device *device.Device
+	closed bool
 }
 
 var (
 	tunnelsMu sync.Mutex
-	tunnels   = make(map[int32]runningTunnel)
+	tunnels   = make(map[int32]*runningTunnel)
 	nextID    int32
 
 	lastErrorMu sync.Mutex
@@ -40,6 +42,13 @@ func setLastError(message string) {
 	lastErrorMu.Lock()
 	lastError = message
 	lastErrorMu.Unlock()
+}
+
+func tunnelFor(identifier C.int32_t) (*runningTunnel, bool) {
+	tunnelsMu.Lock()
+	defer tunnelsMu.Unlock()
+	tunnel, exists := tunnels[int32(identifier)]
+	return tunnel, exists
 }
 
 // locsimWGStart receives a connected SOCK_DGRAM socket descriptor owned by the Swift side.
@@ -81,14 +90,14 @@ func locsimWGStart(settings *C.char, socketFD C.int, mtu C.int) C.int32_t {
 		nextID = 1
 	}
 	id := nextID
-	for tunnels[id].device != nil {
+	for tunnels[id] != nil {
 		nextID++
 		if nextID <= 0 {
 			nextID = 1
 		}
 		id = nextID
 	}
-	tunnels[id] = runningTunnel{device: wgDevice}
+	tunnels[id] = &runningTunnel{device: wgDevice}
 	tunnelsMu.Unlock()
 
 	return C.int32_t(id)
@@ -103,7 +112,14 @@ func locsimWGStop(identifier C.int32_t) {
 	tunnel, exists := tunnels[id]
 	delete(tunnels, id)
 	tunnelsMu.Unlock()
-	if exists {
+	if !exists {
+		return
+	}
+
+	tunnel.mu.Lock()
+	defer tunnel.mu.Unlock()
+	if !tunnel.closed {
+		tunnel.closed = true
 		tunnel.device.Close()
 	}
 }
@@ -113,12 +129,15 @@ func locsimWGStop(identifier C.int32_t) {
 //
 //export locsimWGBumpSockets
 func locsimWGBumpSockets(identifier C.int32_t) C.int32_t {
-	id := int32(identifier)
-	tunnelsMu.Lock()
-	tunnel, exists := tunnels[id]
-	tunnelsMu.Unlock()
+	tunnel, exists := tunnelFor(identifier)
 	if !exists {
 		setLastError("unknown WireGuard tunnel handle")
+		return -1
+	}
+	tunnel.mu.Lock()
+	defer tunnel.mu.Unlock()
+	if tunnel.closed {
+		setLastError("WireGuard tunnel is stopping")
 		return -1
 	}
 	if err := tunnel.device.BindUpdate(); err != nil {
@@ -139,12 +158,15 @@ func locsimWGSetConfiguration(identifier C.int32_t, settings *C.char) C.int32_t 
 		setLastError("missing WireGuard configuration")
 		return -1
 	}
-	id := int32(identifier)
-	tunnelsMu.Lock()
-	tunnel, exists := tunnels[id]
-	tunnelsMu.Unlock()
+	tunnel, exists := tunnelFor(identifier)
 	if !exists {
 		setLastError("unknown WireGuard tunnel handle")
+		return -2
+	}
+	tunnel.mu.Lock()
+	defer tunnel.mu.Unlock()
+	if tunnel.closed {
+		setLastError("WireGuard tunnel is stopping")
 		return -2
 	}
 	if err := tunnel.device.IpcSet(C.GoString(settings)); err != nil {
@@ -156,7 +178,6 @@ func locsimWGSetConfiguration(identifier C.int32_t, settings *C.char) C.int32_t 
 }
 
 // locsimWGCopyLastError returns a newly allocated C string owned by the caller.
-// The Swift wrapper must release it with locsimWGFreeString. The message never includes UAPI text.
 //
 //export locsimWGCopyLastError
 func locsimWGCopyLastError() *C.char {
