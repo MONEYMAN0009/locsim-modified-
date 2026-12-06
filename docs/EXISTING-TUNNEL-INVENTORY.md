@@ -11,7 +11,7 @@
 | `LocSimTunnel/PacketTunnelProvider.swift` | Configures the packet tunnel, reads packets, reflects eligible packets, and shuts down after heartbeat loss. |
 | `Packages/LocSimCore/Sources/LocSimCore/TunnelAddress.swift` | Defines the fixed local tunnel addresses and heartbeat timings. |
 | `Packages/LocSimCore/Sources/LocSimCore/LoopbackPacket.swift` | Pure packet filter/reflection logic used by the provider. |
-| `Packages/LocSimCore/Sources/LocSimCore/TunnelPacketRouting.swift` | New pure routing policy prototype. It decides whether a packet should be reflected locally, handed to a WireGuard backend, or dropped. Not yet connected to the provider. |
+| `Packages/LocSimCore/Sources/LocSimCore/TunnelPacketRouting.swift` | New pure routing policy prototype. It decides whether a packet should be reflected locally, handed to a WireGuard backend, or dropped. The provider currently uses it in local-only mode. |
 | `LocSim/Device/DeviceLink.swift` | Uses pairing data and idevice/RPPairing APIs to connect to Apple's developer services and operate DVT location simulation. |
 
 ## Current network configuration
@@ -67,10 +67,10 @@ The helper is now used by `PacketTunnelProvider` with an empty WireGuard Allowed
 
 ### Isolated test result
 
-The new routing helper and its nine tests compiled and passed in a temporary minimal Linux Swift package, using the same `LoopbackPacket` and `TunnelAddress` source logic.
+The new routing helper and its ten tests compiled and passed in a temporary minimal Linux Swift package, using the same `LoopbackPacket` and `TunnelAddress` source logic.
 
-- Tests executed: 9
-- Passed: 9
+- Tests executed: 10
+- Passed: 10
 - Failed: 0
 
 This verifies the new helper in isolation only. It is not the full repository `swift test --package-path Packages/LocSimCore` result, and no iOS build or device test has been completed.
@@ -81,9 +81,13 @@ The stock official WireGuardKit adapter sets the packet-tunnel network settings 
 
 See [WIREGUARD-INTEGRATION-RESEARCH.md](WIREGUARD-INTEGRATION-RESEARCH.md) for upstream source references, Go bridge build requirements, and the proposed next prototype.
 
+## Separate WireGuard bridge experiment
+
+A separate branch now contains a Go socket-TUN proof-of-concept that would let one Swift packet dispatcher exchange IP datagrams with WireGuard Go over a Unix datagram socketpair. The experiment is not connected to this provider. Its Go and iOS archive CI checks have been triggered but are not yet confirmed.
+
 ## Validation still outstanding
 
 - Complete repository unit-test run.
 - Pull-request GitHub Actions results and unsigned iOS bundle build.
-- Custom WireGuard TUN bridge prototype and independent test.
+- Custom WireGuard TUN bridge CI results and independent testing.
 - Combined IPv4/IPv6, DNS, MTU, route, lifecycle, and real-device testing.
