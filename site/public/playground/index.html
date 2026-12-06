@@ -41,6 +41,7 @@
     <div class="pg-actions">
       <button class="button" id="install-app" type="button" hidden>Install Playground</button>
       <a class="button secondary" href="#simulator">Open simulator</a>
+      <a class="button secondary" href="#engine-and-ios-prototype">See what's built</a>
     </div>
     <p class="pg-note">This is a simulator, not a VPN client. It sends no network packets, changes no GPS location and does not change your public IP.</p>
   </section>
@@ -136,7 +137,38 @@
     <p class="pg-small">The installed Playground is the same web simulator in an app-style window. It does not install a native VPN driver or configure system networking.</p>
   </section>
 
-  <section class="pg-section pg-status">
+  
+<section class="pg-section pg-build" id="engine-and-ios-prototype">
+  <div class="pg-section-head">
+    <div><p class="eyebrow">06 · The code behind the experiment</p><h2>What is already built in the development branches?</h2><p>These are real code changes, but they are not all running on your iPhone yet.</p></div>
+  </div>
+  <div class="pg-cards">
+    <article class="pg-card">
+      <span class="pg-build-state done">Implemented in Swift</span>
+      <h3>Routing policy and native demo</h3>
+      <p>The iOS code includes a pure packet-routing policy and a SwiftUI demo with six synthetic scenarios: LocSim local peer, IPv4/IPv6 full tunnel, split-tunnel include/exclude and invalid LocSim-peer traffic. The LocSim peer is handled first; other traffic is checked against AllowedIPs.</p>
+      <p class="pg-small">The Swift package suite recorded 124 passing tests on the feature branch. This is logic validation, not a live VPN test.</p>
+    </article>
+    <article class="pg-card">
+      <span class="pg-build-state prototype">Isolated prototype</span>
+      <h3>Go WireGuard socket-TUN bridge</h3>
+      <p>The Go component implements WireGuard's TUN device over a connected socket pair, with configuration-update and lifecycle hooks. Host race tests, vet checks and an unsigned iOS arm64 archive were built in CI.</p>
+      <p class="pg-small">It is not yet connected to the Swift packet dispatcher or the live iOS packet-tunnel provider.</p>
+    </article>
+    <article class="pg-card">
+      <span class="pg-build-state limited">Experimental iOS UI</span>
+      <h3>Import your own WireGuard profile</h3>
+      <p>The development app branch adds a settings screen to import and remove a user's own <code>.conf</code> profile, validate its settings and store secret key material in the iOS Keychain.</p>
+      <p class="pg-small">This screen is not in the existing TestFlight build. It requires a correctly signed app and Network Extension entitlement before it can be installed and tested on a real iPhone.</p>
+    </article>
+  </div>
+  <div class="pg-build-note">
+    <strong>Why the website cannot turn the VPN on:</strong>
+    <p>A normal website can run the educational simulator and show setup instructions, but iOS does not let a webpage install or operate this custom packet-tunnel extension. The live VPN must run inside a signed native iOS app with Apple's required entitlement.</p>
+  </div>
+</section>
+
+<section class="pg-section pg-status">
     <p class="eyebrow">Project status</p><h2>What has actually been verified?</h2>
     <div class="pg-status-grid">
       <div><span class="pg-status-dot pass"></span><strong>Automated logic tests</strong><p>Swift routing tests and browser simulator tests.</p></div>
@@ -144,6 +176,8 @@
       <div><span class="pg-status-dot failed"></span><strong>Native IKEv2 coexistence</strong><p>The tested iPhone disconnected one tunnel when the other connected.</p></div>
       <div><span class="pg-status-dot pending"></span><strong>Windows VPN gateway</strong><p>The WireGuard + Mobile Hotspot/ICS experiment has not yet been tried on the project owner's PC.</p></div>
       <div><span class="pg-status-dot pending"></span><strong>Custom WireGuard extension</strong><p>Still needs the Network Extension entitlement, signing, installation and a live WireGuard endpoint.</p></div>
+      <div><span class="pg-status-dot pass"></span><strong>Go bridge component checks</strong><p>Isolated host tests, race checks, vet and unsigned iOS archive were built in CI.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>WireGuard profile import UI</strong><p>Implemented in the experimental app branch; not signed, installed or tested on the iPhone.</p></div>
       <div><span class="pg-status-dot pending"></span><strong>LocSim + WireGuard bridge</strong><p>Not yet proven by a physical-device runtime test.</p></div>
     </div>
     <p class="pg-small">The browser Playground tests routing decisions only. The Windows gateway experiment may test the existing TestFlight LocSim app with VPN-routed internet, but it does not prove that the custom WireGuard Go engine works inside the modified iOS extension.</p>
