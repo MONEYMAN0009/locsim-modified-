@@ -1,6 +1,6 @@
-# Existing iOS tunnel: baseline inventory
+# Existing iOS tunnel: source inventory and routing prototype
 
-**Scope:** source inspection only. This document describes the current implementation on the `planning/architecture-roadmap` branch. No runtime code has been changed.
+**Scope:** this document records the inspected source implementation and the new isolated routing-policy helper. The production iOS app and packet-tunnel provider have not been changed.
 
 ## Components and responsibilities
 
@@ -10,12 +10,13 @@
 | `LocSim/Device/LoopbackTunnel.swift` | Loads/saves the app's `NETunnelProviderManager`, starts/stops the provider, watches status, handles user-approved takeover/configuration creation, and sends heartbeat messages. |
 | `LocSimTunnel/PacketTunnelProvider.swift` | Configures the packet tunnel, reads packets, reflects eligible packets, and shuts down after heartbeat loss. |
 | `Packages/LocSimCore/Sources/LocSimCore/TunnelAddress.swift` | Defines the fixed local tunnel addresses and heartbeat timings. |
-| `Packages/LocSimCore/Sources/LocSimCore/LoopbackPacket.swift` | Pure packet filter/reflection logic used by the provider and suitable for unit tests. |
-| `LocSim/Device/DeviceLink.swift` | Uses the pairing data and idevice/RPPairing APIs to connect to Apple's developer services and operate DVT location simulation. |
+| `Packages/LocSimCore/Sources/LocSimCore/LoopbackPacket.swift` | Pure packet filter/reflection logic used by the provider. |
+| `Packages/LocSimCore/Sources/LocSimCore/TunnelPacketRouting.swift` | New pure routing policy prototype. It decides whether a packet should be reflected locally, handed to a WireGuard backend, or dropped. Not yet connected to the provider. |
+| `LocSim/Device/DeviceLink.swift` | Uses pairing data and idevice/RPPairing APIs to connect to Apple's developer services and operate DVT location simulation. |
 
 ## Current network configuration
 
-The provider creates `NEPacketTunnelNetworkSettings` with:
+The existing provider creates `NEPacketTunnelNetworkSettings` with:
 
 - Tunnel remote address: `10.7.0.0` (`TunnelAddress.device`).
 - IPv4 interface address: `10.7.0.0`.
@@ -23,56 +24,66 @@ The provider creates `NEPacketTunnelNetworkSettings` with:
 - Included route: only `10.7.0.1/32` (`TunnelAddress.peer`).
 - Excluded route: the IPv4 default route.
 - No DNS settings are configured in the inspected provider.
-- The inspected implementation handles IPv4 packets only; it filters for TCP and ignores other address families/protocols.
+- The provider read loop handles IPv4 packets only and filters for TCP packets.
 
-The README's diagram labels the local peer endpoint as `10.7.0.1:<port>`. The source constants clarify that `10.7.0.0` is the device/interface address and `10.7.0.1` is the peer/route address.
+The source constants clarify that `10.7.0.0` is the device/interface address and `10.7.0.1` is the peer/route address.
 
-## Packet behavior
+## Current packet behavior
 
-1. `PacketTunnelProvider.readPackets()` continuously reads from `packetFlow`.
+1. `PacketTunnelProvider.readPackets()` reads from `packetFlow`.
 2. It considers only packets whose protocol family is `AF_INET`.
-3. `LoopbackPacket.reflected(_:) ` accepts only IPv4 TCP packets with source `10.7.0.0` and destination `10.7.0.1`.
-4. For accepted packets, it swaps the IPv4 source and destination addresses and writes the reflected packet back to the packet flow.
-5. Other packets are discarded by this provider's read loop.
+3. `LoopbackPacket.reflected(_:) ` accepts IPv4 TCP packets with source `10.7.0.0` and destination `10.7.0.1`.
+4. Accepted packets have their IPv4 source and destination addresses swapped and are written back to the packet flow.
+5. All other packets are discarded by this provider's existing read loop.
 
-The core helper documents that swapping the addresses preserves the IP and TCP checksums for this narrowly scoped reflection operation. This is not a general packet router or internet VPN.
+The existing `LoopbackPacket` helper contains unit tests for matching addresses, non-TCP packets, IPv6, truncated packets, and Data slices with non-zero starting indices.
 
 ## Lifecycle and heartbeat
 
 - The app starts its own `NETunnelProviderManager` configuration only after the relevant user notice/consent path.
-- The manager has on-demand disabled. The app explicitly starts and stops it.
-- The app sends the provider message `alive` as a heartbeat.
+- On-demand is disabled; the app explicitly starts and stops the tunnel.
+- The app sends the provider message `alive`.
 - Heartbeat interval: 85 seconds; tolerance: 5 seconds; provider timeout: 120 seconds.
-- Each received heartbeat reschedules the provider watchdog.
-- If heartbeats stop, the provider cancels the tunnel. The source comments explain this handles the case where iOS keeps the extension alive after the app closes or is suspended.
+- Each heartbeat reschedules the provider watchdog.
+- If heartbeats stop, the provider cancels the tunnel.
 - The app watches VPN status and handles unexpected drops/reconnects through `SimulationSession`.
 
 ## Location-service path
 
-The packet tunnel is only one part of the connection. `DeviceLink` separately uses the imported pairing data and idevice/RPPairing interfaces to establish the remote pairing tunnel, query/mount the Developer Disk Image when needed, connect to the DVT remote server, and call the location simulation service. The location is resent by the session as needed. Closing the DVT channel resets the simulated location, as documented in the source.
+`DeviceLink` uses the imported pairing data and idevice/RPPairing interfaces to establish the remote pairing tunnel, query/mount the Developer Disk Image when needed, connect to the DVT remote server, and call the location simulation service. The session resends the location as needed. Closing the DVT channel resets the simulated location, as documented in source.
 
-## Important constraints for a future WireGuard design
+## New pure routing policy
 
-These are design implications, not implemented features:
+The new `TunnelPacketRoutingPolicy` is designed as a testable decision component for a future one-provider architecture:
 
-- The current provider is intentionally a narrow local loopback mechanism. Replacing its default route or changing its packet behavior could break LocSim.
-- A WireGuard integration must preserve the local LocSim route and ensure that packets to the local peer are not accidentally routed into the remote VPN.
-- A combined implementation should have one coordinated iOS packet-tunnel provider, with explicit route selection between local LocSim traffic and WireGuard traffic.
-- A full-tunnel VPN would need deliberate handling for IPv4, IPv6, DNS, MTU, route exclusions, and packet-flow lifecycle. None of those behaviors should be inferred from the current IPv4-only loopback implementation.
-- The existing heartbeat timeout and stop behavior must remain reliable when an additional VPN engine is present.
-- No private key or peer configuration should be stored in source control or emitted in logs.
+- CIDR prefixes support both 4-byte IPv4 and 16-byte IPv6 network addresses.
+- It reads the destination from the IPv4 or IPv6 header.
+- For the reserved LocSim peer `10.7.0.1`, it uses the original `LoopbackPacket.reflected` behavior and returns the reflected packet.
+- Any other packet to that reserved peer is dropped, even if WireGuard has `0.0.0.0/0` configured. This avoids sending unexpected LocSim-peer traffic to the VPN.
+- Other traffic is selected for WireGuard only when its destination belongs to one of the supplied AllowedIPs prefixes; otherwise it is dropped.
+- IPv4 parsing checks minimum header size, IPv4 header length, and total length. IPv6 validates its fixed header; IPv6 extension-header parsing remains the downstream backend's responsibility.
 
-## What has not yet been verified
+The helper is not wired into `PacketTunnelProvider`. No packet is currently sent to WireGuard.
 
-- No WireGuard engine has been integrated.
-- No combined packet routing has been implemented.
-- No iPhone runtime test has been performed for a modified build.
-- This source inspection does not prove behavior under every iOS version, network type, or device configuration.
-- The existing CI test/build workflow has not yet been run for this branch.
+### Isolated test result
 
-## Next validation steps
+The new routing helper and its nine tests compiled and passed in a temporary minimal Linux Swift package, using the same `LoopbackPacket` and `TunnelAddress` source logic.
 
-1. Run the existing `LocSimCore` unit tests and record the result.
-2. Inspect the unit tests covering `LoopbackPacket`, `TunnelAddress`, and related helpers.
-3. Trigger the repository's pull-request CI for this documentation-only branch.
-4. Only after baseline checks pass, propose a small test-only change before any production tunnel refactor.
+- Tests executed: 9
+- Passed: 9
+- Failed: 0
+
+This verifies the new helper in isolation only. It is not the full repository `swift test --package-path Packages/LocSimCore` result, and no iOS build or device test has been completed.
+
+## WireGuard constraint
+
+The stock official WireGuardKit adapter sets the packet-tunnel network settings and starts the WireGuard Go engine on the packet-tunnel utun descriptor. LocSim's provider currently reads packets from the packet-flow boundary itself. Running the stock adapter alongside LocSim's existing read loop would create competing ownership of packet I/O. The integration therefore needs a custom WireGuard TUN bridge or equivalent single-owner dispatcher; it cannot safely be done by simply adding a WireGuardAdapter instance to the existing provider.
+
+See [WIREGUARD-INTEGRATION-RESEARCH.md](WIREGUARD-INTEGRATION-RESEARCH.md) for upstream source references, Go bridge build requirements, and the proposed next prototype.
+
+## Validation still outstanding
+
+- Complete repository unit-test run.
+- Pull-request GitHub Actions results and unsigned iOS bundle build.
+- Custom WireGuard TUN bridge prototype and independent test.
+- Combined IPv4/IPv6, DNS, MTU, route, lifecycle, and real-device testing.
