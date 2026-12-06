@@ -2,16 +2,15 @@ package packetflowtun
 
 import (
 	"bytes"
-	"io"
 	"testing"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
 
-func socketPair(t *testing.T) (int, int) {
+func socketPair(t *testing.T, socketType int) (int, int) {
 	t.Helper()
-	fds, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_DGRAM, 0)
+	fds, err := unix.Socketpair(unix.AF_UNIX, socketType, 0)
 	if err != nil {
 		t.Fatalf("create socketpair: %v", err)
 	}
@@ -23,7 +22,7 @@ func socketPair(t *testing.T) (int, int) {
 }
 
 func TestReadAndWritePreservePacketBoundaries(t *testing.T) {
-	goFD, swiftFD := socketPair(t)
+	goFD, swiftFD := socketPair(t, unix.SOCK_DGRAM)
 	device, err := New(goFD, 1280)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -64,7 +63,7 @@ func TestReadAndWritePreservePacketBoundaries(t *testing.T) {
 }
 
 func TestPacketsRemainSeparateDatagrams(t *testing.T) {
-	goFD, swiftFD := socketPair(t)
+	goFD, swiftFD := socketPair(t, unix.SOCK_DGRAM)
 	device, err := New(goFD, 1280)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -91,7 +90,7 @@ func TestPacketsRemainSeparateDatagrams(t *testing.T) {
 }
 
 func TestWriteRejectsPacketsLargerThanMTU(t *testing.T) {
-	goFD, _ := socketPair(t)
+	goFD, _ := socketPair(t, unix.SOCK_DGRAM)
 	device, err := New(goFD, 8)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -103,7 +102,7 @@ func TestWriteRejectsPacketsLargerThanMTU(t *testing.T) {
 	}
 }
 
-func TestNewRejectsInvalidArguments(t *testing.T) {
+func TestNewRejectsInvalidArgumentsAndSocketTypes(t *testing.T) {
 	if _, err := New(-1, 1280); err == nil {
 		t.Fatal("expected invalid descriptor to be rejected")
 	}
@@ -113,10 +112,15 @@ func TestNewRejectsInvalidArguments(t *testing.T) {
 	if _, err := New(0, MaximumMTU+1); err == nil {
 		t.Fatal("expected oversized MTU to be rejected")
 	}
+
+	streamFD, _ := socketPair(t, unix.SOCK_STREAM)
+	if _, err := New(streamFD, 1280); err == nil {
+		t.Fatal("expected SOCK_STREAM to be rejected")
+	}
 }
 
 func TestCloseUnblocksReadAndClosesEvents(t *testing.T) {
-	goFD, _ := socketPair(t)
+	goFD, _ := socketPair(t, unix.SOCK_DGRAM)
 	device, err := New(goFD, 1280)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -144,8 +148,8 @@ func TestCloseUnblocksReadAndClosesEvents(t *testing.T) {
 	}
 	select {
 	case err := <-readDone:
-		if err == nil && err != io.EOF {
-			t.Fatalf("Read after Close error = %v, want closed file error", err)
+		if err == nil {
+			t.Fatal("Read unexpectedly succeeded after Close")
 		}
 	case <-time.After(time.Second):
 		t.Fatal("Close did not unblock pending Read")
