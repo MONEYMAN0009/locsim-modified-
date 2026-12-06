@@ -53,11 +53,11 @@ Added `TunnelPacketRoutingPolicy` to `Packages/LocSimCore` with tests.
 
 ### Phase 0 — Full baseline validation
 
-- Run the complete `swift test --package-path Packages/LocSimCore` suite against this branch.
+- Run the complete `swift test --package-path Packages/LocSimCore` suite against the combined PR tree.
 - Run the existing pull-request CI, including the unsigned iOS build and bundle checks.
 - Record any pre-existing test or build failures separately from new changes.
 
-**Status:** source inventory complete; full repository CI result not yet confirmed.
+**Status:** the complete core suite passed on GitHub Actions: 112 tests, 0 failures. Setup-script and translation checks also passed. The unsigned iOS app build/bundle job is still running; its result is not yet confirmed.
 
 ### Phase 1 — Routing seam
 
