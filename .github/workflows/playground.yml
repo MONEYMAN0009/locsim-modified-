@@ -27,7 +27,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: false
       - name: Check JavaScript syntax
         run: node --check site/public/playground/playground.mjs && node --check site/public/playground/sw.js
       - name: Test packet routing scenarios
