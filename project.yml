@@ -66,10 +66,21 @@ targets:
     platform: iOS
     sources:
       - LocSimTunnel
+    preBuildScripts:
+      - name: Build WireGuard Go packet engine
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          command -v go >/dev/null || { echo "::error::Go 1.23.12 is required to build the WireGuard bridge"; exit 1; }
+          make -C "$SRCROOT/WireGuardBridge" build-ios \
+            OUT_DIR="$DERIVED_FILE_DIR/locsim-wg-bridge" \
+            BUILD_DIR="$DERIVED_FILE_DIR/locsim-wg-build"
     dependencies:
       - package: LocSimCore
     settings:
       base:
+        LIBRARY_SEARCH_PATHS: $(inherited) $(DERIVED_FILE_DIR)/locsim-wg-bridge
+        OTHER_LDFLAGS: $(inherited) -llocsim-wg-bridge-ios
         PRODUCT_BUNDLE_IDENTIFIER: com.rockykln.locsim.tunnel
         PRODUCT_NAME: LocSimTunnel
         INFOPLIST_KEY_CFBundleDisplayName: LocSim
