@@ -130,10 +130,12 @@
     <div class="pg-status-grid">
       <div><span class="pg-status-dot pass"></span><strong>Automated logic tests</strong><p>Swift routing tests and browser simulator tests.</p></div>
       <div><span class="pg-status-dot pass"></span><strong>Unsigned iOS compilation</strong><p>The app and packet-tunnel extension compile in GitHub Actions.</p></div>
-      <div><span class="pg-status-dot pending"></span><strong>iPhone VPN runtime</strong><p>Needs entitlement, signing, installation and a real WireGuard server.</p></div>
-      <div><span class="pg-status-dot pending"></span><strong>LocSim + WireGuard on-device</strong><p>Not yet proven by a physical-device test.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>Native IKEv2 coexistence</strong><p>Apple documents this VPN-type pairing; the hide.me free-account setup and actual iPhone behavior still need testing.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>Windows VPN gateway</strong><p>The WireGuard + Mobile Hotspot/ICS experiment has not yet been tried on the project owner's PC.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>Custom WireGuard extension</strong><p>Still needs the Network Extension entitlement, signing, installation and a live WireGuard endpoint.</p></div>
+      <div><span class="pg-status-dot pending"></span><strong>LocSim + WireGuard bridge</strong><p>Not yet proven by a physical-device runtime test.</p></div>
     </div>
-    <p class="pg-small">The browser Playground tests routing decisions only. A successful simulation is not proof that the iOS Network Extension or a live VPN tunnel is working.</p>
+    <p class="pg-small">The browser Playground tests routing decisions only. The native IKEv2 and Windows gateway experiments can test the existing TestFlight LocSim app with VPN-routed internet, but neither proves that the custom WireGuard Go engine works inside the modified iOS extension.</p>
   </section>
 </main>
 
