@@ -1,0 +1,56 @@
+# No-cost iPhone Personal VPN coexistence test
+
+## Why this may bypass the modified-app signing blocker
+
+LocSim's current working TestFlight version creates its local connection through Apple's `NETunnelProviderManager` API. Its packet-tunnel provider includes only the local `10.7.0.1/32` route and excludes the default route.
+
+Apple documents that `NETunnelProviderManager` creates custom-protocol VPN configurations, classified as regular enterprise VPN configurations. Apple also documents that a Personal VPN and one enterprise VPN can be active at the same time: the enterprise VPN takes precedence for overlapping routes, while traffic routed to the Personal VPN and not to the enterprise VPN continues through the Personal VPN.
+
+iOS's built-in IKEv2 configuration in Settings is a Personal VPN. This provides a possible way to test internet VPN traffic and the existing LocSim TestFlight local tunnel simultaneously **without** signing or installing our modified packet-tunnel extension.
+
+This is a different protocol from WireGuard. It can validate the user-visible combination (LocSim simulated GPS + VPN-routed internet) but does **not** validate the WireGuard Go engine or socket bridge we added to our modified app.
+
+## Provider to try: hide.me
+
+hide.me currently documents:
+- a free plan with eight free server locations;
+- native manual IKEv2 setup through iOS Settings;
+- the IKEv2 fields used on iPhone: alternative server address from the member area, Remote ID `hide.me`, and the account credentials.
+
+The current IKEv2 setup article does not explicitly say whether manual IKEv2 is enabled for every free account. Therefore, treat it as a no-payment test candidate only. Do not upgrade or enter payment details if the free account refuses manual setup. Its own app's VPN connection is not the test here; use the built-in IKEv2 profile in iPhone Settings.
+
+Links:
+- Free account: https://hide.me/en/free-vpn
+- iOS IKEv2 manual setup: https://hide.me/en/help/setup-ios-ikev2/
+- Free server locations: https://hide.me/en/help/how-to-change-hide-me-vpn-server-location/
+
+## Steps on the iPhone
+
+1. Create or sign in to a free hide.me account. Do not start a paid trial or upgrade.
+2. In the hide.me member area, locate the alternative IKEv2 server address and your account username/password. Keep the credentials private.
+3. On iPhone, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration…**.
+4. Choose **IKEv2**.
+5. Description: `hide.me Personal VPN`.
+6. Server: the alternative IKEv2 server address from your account.
+7. Remote ID: `hide.me`.
+8. Enter your hide.me account username and password. Leave Local ID blank unless the provider shows a different account-specific value.
+9. Tap Done and enable the IKEv2 connection.
+10. Open Safari and check the VPN address at https://hide.me/en/check.
+11. Leave IKEv2 enabled. Open the existing LocSim TestFlight app and start your normal location simulation.
+12. Check iPhone VPN settings to see whether LocSim and hide.me remain active together.
+13. Recheck the public IP and run DNS/IPv6 leak checks. Verify that LocSim continues updating the simulated location.
+14. Do not call it a leak-free full tunnel unless IPv4, IPv6 and DNS have been checked.
+
+## What to record
+
+- Did native IKEv2 connect with the free account?
+- Did the existing LocSim TestFlight simulation still start?
+- Did iOS keep both the Personal VPN and LocSim custom tunnel connected?
+- While LocSim was active, did the public IP still show the hide.me exit?
+- Did DNS and IPv6 checks show the expected VPN path?
+
+If manual IKEv2 is blocked for the free account or if one tunnel disconnects the other, turn off and remove the hide.me profile. Do not pay for the test. Use the Windows PC + WireGuard hotspot experiment as the fallback.
+
+## What this does and does not prove
+
+Success demonstrates that the existing TestFlight app's local location-simulation tunnel can coexist with a native IKEv2 Personal VPN on the iPhone. It does not show that WireGuard Go runs inside LocSim or that the modified single-provider WireGuard integration works. That still needs a properly signed build with Apple's Network Extension entitlement and a direct device test.
