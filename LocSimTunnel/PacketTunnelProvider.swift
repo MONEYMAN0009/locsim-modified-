@@ -197,7 +197,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         )
         let locSimRoute = NEIPv4Route(destinationAddress: TunnelAddress.peer, subnetMask: TunnelAddress.hostMask)
         ipv4.includedRoutes = [locSimRoute] + v4Routes.map {
-            NEIPv4Route(destinationAddress: addressString($0.networkAddress), subnetMask: subnetMask($0.prefixLength, addressBytes: 4))
+            NEIPv4Route(destinationAddress: addressString(canonicalNetworkAddress($0)), subnetMask: subnetMask($0.prefixLength, addressBytes: 4))
         }
         let v4EndpointExclusions = try endpointIPs.compactMap(parseIPAddress).filter { $0.count == 4 }
         ipv4.excludedRoutes = v4EndpointExclusions.map {
@@ -209,13 +209,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         settings.ipv4Settings = ipv4
 
+        if hasWireGuard && !v6Routes.isEmpty && v6Addresses.isEmpty {
+            throw configurationError("The profile routes IPv6 traffic but has no IPv6 interface address.")
+        }
         if hasWireGuard && (!v6Addresses.isEmpty || !v6Routes.isEmpty) {
             let ipv6 = NEIPv6Settings(
                 addresses: v6Addresses.map { $0.host },
                 networkPrefixLengths: v6Addresses.map { NSNumber(value: $0.prefixLength) }
             )
             ipv6.includedRoutes = v6Routes.map {
-                NEIPv6Route(destinationAddress: addressString($0.networkAddress), networkPrefixLength: NSNumber(value: $0.prefixLength))
+                NEIPv6Route(destinationAddress: addressString(canonicalNetworkAddress($0)), networkPrefixLength: NSNumber(value: $0.prefixLength))
             }
             let v6EndpointExclusions = try endpointIPs.compactMap(parseIPAddress).filter { $0.count == 16 }
             ipv6.excludedRoutes = v6EndpointExclusions.map {
@@ -275,6 +278,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             return withUnsafeBytes(of: &v6) { Array($0.prefix(16)) }
         }
         return nil
+    }
+
+    private func canonicalNetworkAddress(_ prefix: TunnelRoutePrefix) -> [UInt8] {
+        prefix.networkAddress.enumerated().map { index, byte in
+            let bits = prefix.prefixLength - index * 8
+            if bits >= 8 { return byte }
+            if bits <= 0 { return 0 }
+            return byte & UInt8(0xFF << (8 - bits))
+        }
     }
 
     private func addressString(_ bytes: [UInt8]) -> String {
