@@ -32,9 +32,9 @@ Links:
 4. On iPhone, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration…**.
 5. Choose **IKEv2**.
 6. Description: `hide.me Personal VPN`.
-7. Server: the alternative IKEv2 server address from your account.
+7. Server: a free IKEv2 server address shown by your account. The Windows IKEv2 guide uses `free-nl.hide.me` as a free-server example; use it only if it is listed as available to your account.
 8. Remote ID: `hide.me`.
-9. Enter your hide.me account username and password. Leave Local ID blank unless the provider shows a different account-specific value.
+9. Enter your hide.me VPN username from Account Settings and your password. Leave Local ID blank unless the provider shows a different account-specific value.
 10. Tap Done and enable the IKEv2 connection.
 11. Open Safari and check the VPN address at https://hide.me/en/check.
 12. Leave IKEv2 enabled. Open the existing LocSim TestFlight app and start your normal location simulation.
