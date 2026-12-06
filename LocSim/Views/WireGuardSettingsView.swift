@@ -6,10 +6,16 @@ struct WireGuardSettingsView: View {
     @State private var profileInstalled = false
     @State private var isWorking = false
     @State private var showRemoveConfirmation = false
-    @State private var showInstallConfirmation = false
+    @State private var activeAlert: ActiveAlert?
     @State private var pendingConfiguration: [String: Any]?
-    @State private var showError = false
     @State private var message = ""
+
+    private enum ActiveAlert: String, Identifiable {
+        case addProfile
+        case error
+
+        var id: String { rawValue }
+    }
 
     var body: some View {
         Form {
@@ -106,16 +112,24 @@ struct WireGuardSettingsView: View {
         } message: {
             Text("The LocSim local GPS tunnel will remain available without WireGuard.")
         }
-        .alert("Add WireGuard to LocSim?", isPresented: $showInstallConfirmation) {
-            Button("Add Profile") { savePendingProfile() }
-            Button("Cancel", role: .cancel) { pendingConfiguration = nil }
-        } message: {
-            Text("This saves the profile in LocSim's iOS VPN configuration. Only one VPN can be connected at a time; when you start LocSim, it may replace another active VPN. iOS may ask you to approve the VPN configuration.")
-        }
-        .alert("WireGuard", isPresented: $showError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(message)
+        .alert(item: $activeAlert) { alert in
+            switch alert {
+            case .addProfile:
+                return Alert(
+                    title: Text("Add WireGuard to LocSim?"),
+                    message: Text("This saves the profile in LocSim's iOS VPN configuration. Only one VPN can be connected at a time; when you start LocSim, it may replace another active VPN. iOS may ask you to approve the VPN configuration."),
+                    primaryButton: .default(Text("Add Profile"), action: savePendingProfile),
+                    secondaryButton: .cancel {
+                        pendingConfiguration = nil
+                    }
+                )
+            case .error:
+                return Alert(
+                    title: Text("WireGuard"),
+                    message: Text(message),
+                    dismissButton: .default(Text("OK"))
+                )
+            }
         }
         .task {
             await refreshStatus()
@@ -137,10 +151,10 @@ struct WireGuardSettingsView: View {
                     let data = try Data(contentsOf: url, options: .mappedIfSafe)
                     let configuration = try WireGuardProfileStore.makeProviderConfiguration(from: data)
                     pendingConfiguration = configuration
-                    showInstallConfirmation = true
+                    activeAlert = .addProfile
                 } catch {
                     message = error.localizedDescription
-                    showError = true
+                    activeAlert = .error
                 }
             }
         case .failure(let error):
@@ -161,7 +175,7 @@ struct WireGuardSettingsView: View {
                 message = "Profile added. Stop any active LocSim simulation and reconnect to apply the WireGuard settings."
             } catch {
                 message = error.localizedDescription
-                showError = true
+                activeAlert = .error
             }
         }
     }
