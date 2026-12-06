@@ -60,12 +60,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             )
 
             setTunnelNetworkSettings(settings) { [weak self] error in
-                guard let self else { return completionHandler(configurationError("Tunnel provider stopped during startup.")) }
+                guard let self else { return completionHandler(self.configurationError("Tunnel provider stopped during startup.")) }
                 guard error == nil else { return completionHandler(error) }
 
                 self.packetQueue.async {
                     guard !self.stopping else {
-                        completionHandler(configurationError("Tunnel provider stopped during startup."))
+                        completionHandler(self.configurationError("Tunnel provider stopped during startup."))
                         return
                     }
                     do {
@@ -185,12 +185,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     ) throws -> NEPacketTunnelNetworkSettings {
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: TunnelAddress.device)
 
-        let v4Addresses = try addresses.compactMap(parseAddressPrefix).filter { $0.bytes.count == 4 }
-        let v6Addresses = try addresses.compactMap(parseAddressPrefix).filter { $0.bytes.count == 16 }
+        let v4Addresses = try addresses.map { try parseAddressPrefix($0) }.filter { $0.bytes.count == 4 }
+        let v6Addresses = try addresses.map { try parseAddressPrefix($0) }.filter { $0.bytes.count == 16 }
         let v4Routes = try allowedIPs.map(parsePrefix).filter { $0.networkAddress.count == 4 }
         let v6Routes = try allowedIPs.map(parsePrefix).filter { $0.networkAddress.count == 16 }
 
-        let allIPv4Addresses = [(TunnelAddress.device, 32)] + v4Addresses.map { ($0.host, $0.prefixLength) }
+        let allIPv4Addresses = [(TunnelAddress.device, 32)] + v4Addresses.map { (addressString($0.bytes), $0.prefixLength) }
         let ipv4 = NEIPv4Settings(
             addresses: allIPv4Addresses.map { $0.0 },
             subnetMasks: allIPv4Addresses.map { subnetMask($0.1, addressBytes: 4) }
@@ -245,29 +245,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private struct ParsedPrefix {
         let bytes: [UInt8]
         let prefixLength: Int
-        var host: String { addressString(bytes) }
-        var networkAddress: [UInt8] {
-            bytes.enumerated().map { index, byte in
-                let bits = prefixLength - index * 8
-                if bits >= 8 { return byte }
-                if bits <= 0 { return 0 }
-                return byte & UInt8(0xFF << (8 - bits))
-            }
-        }
     }
 
-    private func parseAddressPrefix(_ value: String) throws -> ParsedPrefix? {
-        try parsePrefix(value)
+    private func parseAddressPrefix(_ value: String) throws -> ParsedPrefix {
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, let prefixLength = Int(parts[1]), let bytes = parseIPAddress(String(parts[0])) else {
+            throw configurationError("Invalid WireGuard IP prefix: \\(value)")
+        }
+        let maximum = bytes.count * 8
+        guard (0...maximum).contains(prefixLength) else {
+            throw configurationError("Invalid WireGuard IP prefix length: \\(value)")
+        }
+        return ParsedPrefix(bytes: bytes, prefixLength: prefixLength)
     }
 
     private func parsePrefix(_ value: String) throws -> TunnelRoutePrefix {
-        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
-        guard parts.count == 2, let prefixLength = Int(parts[1]), let bytes = parseIPAddress(String(parts[0])) else {
-            throw configurationError("Invalid WireGuard IP prefix: \(value)")
-        }
-        return try TunnelRoutePrefix(address: bytes, prefixLength: prefixLength)
+        let parsed = try parseAddressPrefix(value)
+        return try TunnelRoutePrefix(address: parsed.bytes, prefixLength: parsed.prefixLength)
     }
-
     private func parseIPAddress(_ value: String) -> [UInt8]? {
         var v4 = in_addr()
         if value.withCString({ inet_pton(AF_INET, $0, &v4) }) == 1 {
