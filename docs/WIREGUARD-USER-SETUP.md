@@ -1,6 +1,6 @@
 # Using the experimental LocSim + WireGuard build
 
-This guide describes the intended profile-import flow in the `experiment/wireguard-socket-tun` branch. The code currently builds unsigned in GitHub Actions, but it has **not** been installed or runtime-tested on a physical iPhone.
+This guide describes the experimental implementation in `experiment/demo-free-vpn-onboarding`, built on `experiment/wireguard-socket-tun`. The app and extension build unsigned in GitHub Actions, but the combined tunnel has **not** been installed or runtime-tested on a physical iPhone.
 
 ## What this feature is meant to do
 
@@ -12,6 +12,26 @@ GPS location and internet IP address are separate things:
 - WireGuard routes network traffic through the server in your WireGuard profile.
 
 The repository does not provide a VPN server, VPN subscription, endpoint, or profile. You need a valid WireGuard `.conf` from a server/provider that you are authorized to use.
+
+## No-subscription test option: Proton VPN Free
+
+Proton's current support documentation describes downloading a standard WireGuard `.conf` from **Downloads → WireGuard configuration**. It says free-plan accounts can generate a configuration, with VPN Accelerator as the only VPN option available on that plan. Server availability and plan limits remain controlled by Proton.
+
+1. Create a free Proton VPN account at [protonvpn.com/free-vpn](https://protonvpn.com/free-vpn).
+2. Sign in to [account.protonvpn.com/downloads](https://account.protonvpn.com/downloads).
+3. Choose **WireGuard configuration**, create a configuration, and download the `.conf` file.
+4. Keep that file private. It contains the private key for your account's VPN configuration.
+5. Once using a correctly signed build, open **Settings → VPN → WireGuard VPN → Set Up a Free VPN**, follow the guide, then return and import the file.
+
+The in-app help only links to Proton and explains the manual steps. It does not ask for Proton credentials, log in to Proton, download profiles on the user's behalf, or provide a shared profile. Each user must create their own configuration. Do not share, publish, or commit the `.conf` file.
+
+A parser test uses a synthetic provider-style profile with dummy keys and a documentation-only endpoint. This validates the expected standard format; it is **not** a live Proton account configuration or a completed handshake test.
+
+## Routing Demo Mode
+
+The in-app **Explore Routing Demo** screen runs fixed synthetic IPv4 and IPv6 packets through the same pure `TunnelPacketRoutingPolicy` used by the packet-tunnel provider. It demonstrates LocSim reserved-peer priority, full-tunnel selection, split-tunnel inclusion/exclusion, and fail-closed handling for unexpected LocSim-peer traffic.
+
+Demo Mode starts no VPN, sends no packets, does not change GPS or public IP, and does not verify iOS Network Extension behavior. It is an educational logic demonstration only.
 
 ## Before attempting a phone install
 
@@ -81,7 +101,7 @@ Additional constraints:
 
 Automated CI currently verifies:
 
-- 120 Swift package tests, with 0 failures.
+- 124 Swift package tests, with 0 failures (including synthetic routing-demo cases and a provider-style profile-format fixture).
 - Go formatting, race-enabled Go tests, vet and host archive build.
 - Unsigned iOS arm64 Go archive build.
 - Full unsigned Xcode build/link of the LocSim app and packet-tunnel extension.

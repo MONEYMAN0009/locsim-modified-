@@ -6,6 +6,36 @@ final class WireGuardProfileTests: XCTestCase {
     private let publicKey = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
     private let sharedKey = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
 
+    func testParsesProtonStyleGeneratedWireGuardConfigShape() throws {
+        // This fixture uses synthetic keys and a documentation-only endpoint, not a real account profile.
+        let text = """
+        [Interface]
+        # Example exported by a provider's WireGuard configuration generator
+        PrivateKey = \(privateKey)
+        Address = 10.2.0.2/32, fd00:2::2/128
+        DNS = 10.2.0.1
+
+        [Peer]
+        PublicKey = \(publicKey)
+        AllowedIPs = 0.0.0.0/0, ::/0
+        Endpoint = 198.51.100.42:51820
+        PersistentKeepalive = 25
+        """
+
+        let profile = try WireGuardProfile.parse(text)
+        XCTAssertEqual(profile.addresses, ["10.2.0.2/32", "fd00:2::2/128"])
+        XCTAssertEqual(profile.dnsServers, ["10.2.0.1"])
+        XCTAssertEqual(profile.allowedIPs, ["0.0.0.0/0", "::/0"])
+        XCTAssertEqual(profile.endpoints.first?.host, "198.51.100.42")
+        XCTAssertEqual(profile.endpoints.first?.port, 51820)
+
+        let uapi = try profile.makeUAPI(resolvedEndpointAddresses: ["198.51.100.42"])
+        XCTAssertTrue(uapi.contains("allowed_ip=0.0.0.0/0"))
+        XCTAssertTrue(uapi.contains("allowed_ip=::/0"))
+        XCTAssertTrue(uapi.contains("endpoint=198.51.100.42:51820"))
+        XCTAssertTrue(uapi.contains("persistent_keepalive_interval=25"))
+    }
+
     func testParsesFullTunnelAndBuildsNumericUAPI() throws {
         let text = """
         [Interface]
