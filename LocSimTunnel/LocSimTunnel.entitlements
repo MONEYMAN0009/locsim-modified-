@@ -8,7 +8,7 @@
     </array>
     <key>com.apple.security.application-groups</key>
     <array>
-        <string>group.com.rockykln.locsim</string>
+        <string>group.com.moneyman0009.locsim</string>
     </array>
 </dict>
 </plist>
