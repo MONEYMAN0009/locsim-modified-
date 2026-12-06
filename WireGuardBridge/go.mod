@@ -1,4 +1,4 @@
-module github.com/MONEYMAN0009/locsim-modified-/WireGuardBridge
+module github.com/moneyman0009/locsim-modified-/wireguardbridge
 
 go 1.23
 
