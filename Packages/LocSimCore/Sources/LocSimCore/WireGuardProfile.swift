@@ -151,7 +151,7 @@ public struct WireGuardProfile {
         } ?? 1280
 
         let listenPort = try interfaceValues["listenport"]?.first.map { value -> UInt16 in
-            guard let number = UInt16(value), number > 0 else { throw ProfileError.invalidValue("ListenPort") }
+            guard let number = UInt16(value) else { throw ProfileError.invalidValue("ListenPort") }
             return number
         }
         let fwmark = try interfaceValues["fwmark"]?.first.map { value -> UInt32 in
@@ -190,11 +190,28 @@ public struct WireGuardProfile {
             ))
         }
 
+        let allowedIPValues = peers.flatMap(\\.allowedIPs)
+        let allowedPrefixes = try allowedIPValues.map(parsePrefix)
+        for server in dns {
+            guard let serverAddress = addressBytes(server),
+                  allowedPrefixes.contains(where: { $0.contains(serverAddress) }) else {
+                throw ProfileError.invalidValue("DNS server must be covered by AllowedIPs")
+            }
+        }
+        let hasIPv6Route = allowedPrefixes.contains { $0.networkAddress.count == 16 }
+        let hasIPv6Address = addresses.contains {
+            guard let slash = $0.lastIndex(of: "/") else { return false }
+            return addressBytes(String($0[..<slash]))?.count == 16
+        }
+        guard !hasIPv6Route || hasIPv6Address else {
+            throw ProfileError.invalidValue("IPv6 AllowedIPs requires an IPv6 interface Address")
+        }
+
         return WireGuardProfile(
             addresses: addresses,
             dnsServers: dns,
-            allowedIPs: peers.flatMap(\.allowedIPs),
-            endpoints: peers.map(\.endpoint),
+            allowedIPs: allowedIPValues,
+            endpoints: peers.map(\\.endpoint),
             mtu: mtu,
             privateKeyHex: privateKeyHex,
             listenPort: listenPort,
@@ -278,6 +295,31 @@ public struct WireGuardProfile {
         return Endpoint(host: host, port: port)
     }
 
+    private static func parsePrefix(_ value: String) throws -> TunnelRoutePrefix {
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2,
+              let prefixLength = Int(parts[1]),
+              let address = addressBytes(String(parts[0])) else {
+            throw ProfileError.invalidValue("AllowedIPs")
+        }
+        do {
+            return try TunnelRoutePrefix(address: address, prefixLength: prefixLength)
+        } catch {
+            throw ProfileError.invalidValue("AllowedIPs")
+        }
+    }
+
+    private static func addressBytes(_ value: String) -> [UInt8]? {
+        var v4 = in_addr()
+        if value.withCString({ inet_pton(AF_INET, $0, &v4) }) == 1 {
+            return withUnsafeBytes(of: &v4) { Array($0.prefix(4)) }
+        }
+        var v6 = in6_addr()
+        if value.withCString({ inet_pton(AF_INET6, $0, &v6) }) == 1 {
+            return withUnsafeBytes(of: &v6) { Array($0.prefix(16)) }
+        }
+        return nil
+    }
     private static func isValidPrefix(_ value: String) -> Bool {
         let parts = value.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, let prefix = Int(parts[1]) else { return false }
