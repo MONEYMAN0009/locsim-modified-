@@ -70,7 +70,7 @@ struct WireGuardSettingsView: View {
             }
 
             Section {
-                Text("Your .conf file is read for import and is not copied into LocSim's Documents folder or UserDefaults. The generated WireGuard settings, including private-key material, are kept in the LocSim VPN provider configuration. Never share your profile or commit it to GitHub.")
+                Text("Your .conf file is read for import and is not copied into LocSim's Documents folder or UserDefaults. The private WireGuard configuration is stored in the shared iOS Keychain; the VPN preferences keep only a Keychain reference and non-secret routing settings. Never share your profile or commit it to GitHub.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
