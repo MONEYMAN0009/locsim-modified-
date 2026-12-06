@@ -1,0 +1,47 @@
+name: Playground
+
+on:
+  push:
+    branches: [experiment/playground-pwa]
+    paths:
+      - 'site/public/playground/**'
+      - 'site/tests/**'
+      - '.github/workflows/playground.yml'
+  pull_request:
+    paths:
+      - 'site/public/playground/**'
+      - 'site/tests/**'
+      - '.github/workflows/playground.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-simulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: false
+      - name: Check JavaScript syntax
+        run: node --check site/public/playground/playground.mjs && node --check site/public/playground/sw.js
+      - name: Test packet routing scenarios
+        run: node --test site/tests/playground.test.mjs
+      - name: Validate PWA manifest and shell files
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("site/public/playground")
+          manifest = json.loads((root / "manifest.webmanifest").read_text())
+          assert manifest["start_url"] == "/playground/"
+          assert manifest["scope"] == "/playground/"
+          for path in ("index.html", "playground.css", "playground.mjs", "sw.js", "icon.svg", "windows-gateway/index.html"):
+              assert (root / path).is_file(), f"Missing PWA asset: {path}"
+          print("PWA manifest and shell files look complete")
+          PY
