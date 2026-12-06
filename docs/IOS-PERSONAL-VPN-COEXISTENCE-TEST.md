@@ -13,11 +13,11 @@ This is a different protocol from WireGuard. It can validate the user-visible co
 ## Provider to try: hide.me
 
 hide.me currently documents:
-- a free plan with eight free server locations;
+- a free plan with a limited set of free server locations;
 - native manual IKEv2 setup through iOS Settings;
 - the IKEv2 fields used on iPhone: alternative server address from the member area, Remote ID `hide.me`, and the account credentials.
 
-The current IKEv2 setup article does not explicitly say whether manual IKEv2 is enabled for every free account. Therefore, treat it as a no-payment test candidate only. Do not upgrade or enter payment details if the free account refuses manual setup. Its own app's VPN connection is not the test here; use the built-in IKEv2 profile in iPhone Settings.
+The current IKEv2 setup article does not explicitly say whether manual IKEv2 is enabled for every free account. Therefore, treat it as a no-payment test candidate only. Do not upgrade or enter payment details if the free account refuses manual setup. Turn off the Proton VPN app (and any other VPN app tunnel) first; the test here is the built-in IKEv2 profile in iPhone Settings alongside LocSim, not the provider app's Connect button.
 
 Links:
 - Free account: https://hide.me/en/free-vpn
@@ -27,19 +27,20 @@ Links:
 ## Steps on the iPhone
 
 1. Create or sign in to a free hide.me account. Do not start a paid trial or upgrade.
-2. In the hide.me member area, locate the alternative IKEv2 server address and your account username/password. Keep the credentials private.
-3. On iPhone, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration…**.
-4. Choose **IKEv2**.
-5. Description: `hide.me Personal VPN`.
-6. Server: the alternative IKEv2 server address from your account.
-7. Remote ID: `hide.me`.
-8. Enter your hide.me account username and password. Leave Local ID blank unless the provider shows a different account-specific value.
-9. Tap Done and enable the IKEv2 connection.
-10. Open Safari and check the VPN address at https://hide.me/en/check.
-11. Leave IKEv2 enabled. Open the existing LocSim TestFlight app and start your normal location simulation.
-12. Check iPhone VPN settings to see whether LocSim and hide.me remain active together.
-13. Recheck the public IP and run DNS/IPv6 leak checks. Verify that LocSim continues updating the simulated location.
-14. Do not call it a leak-free full tunnel unless IPv4, IPv6 and DNS have been checked.
+2. Turn off the Proton VPN app or any other VPN app tunnel on the iPhone. The experiment uses a native IKEv2 Personal VPN profile, not a second custom packet-tunnel app.
+3. In the hide.me member area, locate the alternative IKEv2 server address and your account username/password. Keep the credentials private.
+5. On iPhone, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration…**.
+6. Choose **IKEv2**.
+7. Description: `hide.me Personal VPN`.
+8. Server: the alternative IKEv2 server address from your account.
+9. Remote ID: `hide.me`.
+10. Enter your hide.me account username and password. Leave Local ID blank unless the provider shows a different account-specific value.
+11. Tap Done and enable the IKEv2 connection.
+12. Open Safari and check the VPN address at https://hide.me/en/check.
+13. Leave IKEv2 enabled. Open the existing LocSim TestFlight app and start your normal location simulation.
+14. Check iPhone VPN settings to see whether LocSim and hide.me remain active together.
+15. Recheck the public IP and run DNS/IPv6 leak checks. Verify that LocSim continues updating the simulated location.
+16. Do not call it a leak-free full tunnel unless IPv4, IPv6 and DNS have been checked.
 
 ## What to record
 
