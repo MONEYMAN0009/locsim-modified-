@@ -1,0 +1,26 @@
+{
+  "id": "/playground/",
+  "name": "LocSim Playground",
+  "short_name": "LocSim Lab",
+  "description": "An offline-ready educational simulator for LocSim and WireGuard packet routing.",
+  "start_url": "/playground/",
+  "scope": "/playground/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbfafd",
+  "theme_color": "#fbfafd",
+  "icons": [
+    {
+      "src": "/playground/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/playground/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
