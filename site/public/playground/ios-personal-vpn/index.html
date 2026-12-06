@@ -37,9 +37,9 @@
 
 <section class="pg-section">
   <p class="eyebrow">Provider candidate</p><h2>hide.me native IKEv2 setup</h2>
-  <p>hide.me publishes a manual IKEv2 setup guide for iPhone Settings and lists free server locations. Its manual IKEv2 guide does not explicitly state whether manual native setup is available on every free account, so don't upgrade or pay if the free account cannot connect.</p>
+  <p>hide.me's documentation gives us a stronger free option than the IKEv2 page alone suggests: its native Windows IKEv2 guide uses the free-specific server hostname <code>free-nl.hide.me</code>, and hide.me says VPN usernames are available on Free accounts. Its iPhone guide separately documents manual IKEv2 in Settings. This is good evidence that a free account can use native IKEv2, although hide.me does not explicitly guarantee the iOS manual setup for every Free account. Try it without paying; stop if your free account rejects it.</p>
   <p><a href="https://hide.me/en/free-vpn">hide.me Free VPN</a> · <a href="https://hide.me/en/help/setup-ios-ikev2/">Official iOS IKEv2 instructions</a> · <a href="https://hide.me/en/help/how-to-change-hide-me-vpn-server-location/">Free server locations</a></p>
-  <p class="pg-caution">Do not use the hide.me app's Connect button for this specific coexistence experiment. Disconnect Proton VPN or any other app-provided VPN tunnel first. The manual native IKEv2 profile in iPhone Settings is the important distinction. The provider page asks for an alternative server address from the member area, Remote ID <code>hide.me</code>, and your hide.me account credentials.</p>
+  <p class="pg-caution">Do not use the hide.me app's Connect button for this specific coexistence experiment. Disconnect Proton VPN or any other app-provided VPN tunnel first. The manual native IKEv2 profile in iPhone Settings is the important distinction. The provider page asks for an alternative server address from the member area, Remote ID <code>hide.me</code>, and your hide.me VPN username/password. The Windows IKEv2 guide names <code>free-nl.hide.me</code> as a free IKEv2 example; on iPhone, prefer the free server/alternative address shown by your own member area.</p>
 </section>
 
 <section class="pg-section">
@@ -59,9 +59,9 @@
     <li>Turn off any active VPN app tunnel first (for example, disconnect Proton VPN). Then tap <strong>Add VPN Configuration…</strong>.</li>
     <li>For Type, choose <strong>IKEv2</strong>.</li>
     <li>Description: <code>hide.me Personal VPN</code>.</li>
-    <li>Server: enter the alternative IKEv2 server address shown in your hide.me member area.</li>
+    <li>Server: enter a free IKEv2 server address shown in your hide.me member area. The official Windows IKEv2 guide lists <code>free-nl.hide.me</code> as a free-server example; use it only if it appears as an available alternative for your account.</li>
     <li>Remote ID: <code>hide.me</code>.</li>
-    <li>Enter your hide.me account username and password. Leave Local ID blank unless hide.me's account-specific instructions say otherwise.</li>
+    <li>Enter your hide.me VPN username (shown in Account Settings) and password. This is not necessarily your email address. Leave Local ID blank unless hide.me's account-specific instructions say otherwise.</li>
     <li>Tap Done, then enable the new IKEv2 connection.</li>
   </ol>
   <p class="pg-small">The provider's official guide shows these fields. Do not copy server addresses or passwords from another person's screenshots; use the values in your own account.</p>
